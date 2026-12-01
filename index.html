@@ -316,8 +316,8 @@ table.data tr:hover td{background:#faf5ff}
     </div>
     <div class="map-preview">
       <div class="map-stop"><div class="num">第一關</div><div class="ico">🛡️</div><div class="name">數位防護罩</div><div class="small muted">看影片，學會 P 圖不惡作劇</div></div>
-      <div class="map-stop"><div class="num">第二關</div><div class="ico">🪄</div><div class="name">中文詠唱術</div><div class="small muted">用提示詞畫出圓形外星人</div></div>
-      <div class="map-stop"><div class="num">第三關</div><div class="ico">🌀</div><div class="name">實體傳送門</div><div class="small muted">上傳圖片，做成鑰匙圈</div></div>
+      <div class="map-stop"><div class="num">第二關</div><div class="ico">🪄</div><div class="name">中文詠唱術</div><div class="small muted">畫出圓形外星人並上傳</div></div>
+      <div class="map-stop"><div class="num">第三關</div><div class="ico">🌀</div><div class="name">實體傳送門</div><div class="small muted">看影片，做成鑰匙圈</div></div>
     </div>
   </section>
 
@@ -408,12 +408,27 @@ table.data tr:hover td{background:#faf5ff}
       </div>
 
       <div class="card">
+        <div class="card-title">📤 步驟四：上傳製作圖片檔案</div>
+        <ol class="steps-list mt-2">
+          <li><div>點下方「上傳製作圖片檔案網站」。</div></li>
+          <li><div>填寫<b>你的姓名</b>，在「選擇目標資料夾」選老師指定的資料夾。</div></li>
+          <li><div>點「選擇檔案」，選剛剛下載的<b>圓形外星人圖片</b>。</div></li>
+          <li><div>按「上傳檔案」，看到上傳完成的訊息才算完成！</div></li>
+        </ol>
+        <a class="btn btn-primary btn-block mt-3" id="printLink" href="#" target="_blank" rel="noopener">📤 上傳製作圖片檔案網站</a>
+        <div class="check-item mt-3" id="ciUploaded" onclick="toggleCheck(event,'cbUploaded')">
+          <input type="checkbox" id="cbUploaded" onchange="syncCheckStyle('cbUploaded')">
+          <div><b>我已經把圓形外星人圖片上傳完成</b></div>
+        </div>
+      </div>
+
+      <div class="card">
         <div class="card-title">⭕ 魔法圓檢查表（全部打勾才能過關）</div>
         <div class="mt-2" id="checklistBox"></div>
       </div>
 
       <div class="card">
-        <div class="card-title">🔭 步驟四：作品觀察站</div>
+        <div class="card-title">🔭 步驟五：作品觀察站</div>
 
         <label class="label mt-2">1. 生成的外星人符合你的想法嗎？</label>
         <div class="choice-row" id="matchBox"></div>
@@ -455,26 +470,13 @@ table.data tr:hover td{background:#faf5ff}
     <div id="stage-3" class="quest-stage hidden">
       <div class="card">
         <div class="stage-head"><span class="stage-num">第三關</span><span class="stage-title">🌀 實體傳送門</span></div>
-        <div class="stage-goal">任務：先看影片了解徽章怎麼製作，再到專屬列印網站上傳你的圓形外星人，準備變成實體鑰匙圈！</div>
+        <div class="stage-goal">任務：看影片了解徽章怎麼製作，你在第二關上傳的圓形外星人，就要變成實體鑰匙圈囉！</div>
         <div class="card-title mt-3">📺 影片：徽章是怎麼做出來的？</div>
         <div class="mt-2" id="badgeVideoBox"></div>
       </div>
       <div class="card">
         <div class="card-title">📺 影片小測驗</div>
         <div class="mt-2" id="quiz-3"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">🌀 上傳到列印網站</div>
-        <ol class="steps-list mt-2">
-          <li><div>點下方「開啟列印網站」（請用<b>學校帳號</b>登入）。</div></li>
-          <li><div>依照網站說明，輸入帳號並選擇剛剛下載的<b>圓形外星人圖片</b>。</div></li>
-          <li><div>按下上傳，看到「上傳成功」的訊息才算完成！</div></li>
-        </ol>
-        <a class="btn btn-primary btn-block mt-3" id="printLink" href="#" target="_blank" rel="noopener">🌀 開啟列印網站</a>
-        <div class="check-item mt-3" id="ciUploaded" onclick="toggleCheck(event,'cbUploaded')">
-          <input type="checkbox" id="cbUploaded" onchange="syncCheckStyle('cbUploaded')">
-          <div><b>我已經在列印網站看到「上傳成功」</b></div>
-        </div>
       </div>
       <div class="card">
         <div class="card-title">❓ 小測驗</div>
@@ -533,12 +535,12 @@ table.data tr:hover td{background:#faf5ff}
             <input class="input" id="inBadgeVideo" placeholder="https://www.youtube.com/watch?v=...">
           </div>
           <div>
-            <label class="label" for="inPrintUrl">🌀 第三關列印網站網址</label>
+            <label class="label" for="inPrintUrl">📤 第二關上傳製作圖片檔案網站網址</label>
             <input class="input" id="inPrintUrl" placeholder="https://script.google.com/...">
           </div>
         </div>
         <button class="btn btn-green btn-sm mt-2" id="btnSaveSettings" onclick="saveSettings()">💾 儲存設定</button>
-        <div class="hint mt-1">💡 也可以直接在試算表「Config」工作表修改：youtubeUrl（第一關影片）、badgeVideoUrl（第三關徽章影片）、printUrl（列印網站）、teacherPassword（教師密碼）。</div>
+        <div class="hint mt-1">💡 也可以直接在試算表「Config」工作表修改：youtubeUrl（第一關影片）、badgeVideoUrl（第三關徽章影片）、printUrl（上傳製作圖片檔案網站）、teacherPassword（教師密碼）。</div>
       </div>
 
       <div class="stats mt-2" id="statsBox"></div>
@@ -588,11 +590,13 @@ table.data tr:hover td{background:#faf5ff}
    設定區（部署後只需要改這裡）
    ===================================================================== */
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyAdWa6QkWC8Zl2c5p0oFnjVwQrL6o8JnTWq_EfKmGaheXhgEQhWWetvmQTbjzog308/exec';
-const DEFAULT_PRINT_URL = 'https://script.google.com/a/macros/cces.ptc.edu.tw/s/AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA/exec';
+const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
+const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.2';
+const APP_VERSION = 'v1.3';
 const CHANGELOG = [
+  { version: 'v1.3', date: '2026-12-01', desc: '「開啟列印網站」改為「上傳製作圖片檔案網站」並移到第二關（步驟四，作品觀察站改為步驟五）；網址換成 https://st887105.github.io/20261129/（試算表若仍是舊列印網址會自動改用新網址）；上傳確認改在第二關檢查；第三關任務說明與小測驗文字同步調整。' },
   { version: 'v1.2', date: '2026-10-09', desc: '第二關改版：橫幅固定寫「姓名@Gemini AI」；先選外星人的家鄉行星並描述特徵，才會生成專屬提示詞；加入 Gemini「建立圖像」操作指引；新增作品觀察站（是否符合想法、類地／類木行星判斷、行星特徵填充題）；小測驗改為「標示 @Gemini AI 代表 AI 生成」。第三關新增徽章製作影片與影片測驗（影片網址可在 Config 的 badgeVideoUrl 修改）。' },
   { version: 'v1.1', date: '2026-10-09', desc: '教師密碼與 YouTube 影片網址改為直接在試算表「Config」工作表修改（teacherPassword／youtubeUrl），改完立即生效；主控台網址設定區加上提示。' },
   { version: 'v1.0', date: '2026-10-09', desc: '初版：三關闖關（數位防護罩／中文詠唱術／實體傳送門）、ptc 帳號登入與進度紀錄、影片與列印網址由教師後台設定、提示詞自動帶入帳號或姓名、教師主控台三檢視（表格／清單／圖卡）與學員詳情。' }
@@ -658,15 +662,15 @@ const QUIZZES = {
     explain: '答對了！徽章和鑰匙圈都是圓形的，圖案完整放在圓框裡，做出來才不會缺一角喔！'
   },
   4: {
-    q: '完成超酷的外星人圓形圖片後，我們最後一個步驟是要去哪裡完成任務？',
+    q: '完成超酷的外星人圓形圖片後，要怎麼把作品交給老師做成鑰匙圈？',
     opts: [
       ['A', '存在隨身碟裡帶回家'],
       ['B', '上傳到自己的 Facebook'],
       ['C', '直接關掉電腦'],
-      ['D', '輸入帳號後，將圖片上傳到老師指定的專屬 Google Script 列印網站']
+      ['D', '填好姓名、選好資料夾，把圖片上傳到老師指定的「上傳製作圖片檔案網站」']
     ],
     answer: 'D',
-    explain: '答對了！一定要記得登入帳號並上傳到指定的網站，作品才能傳送到老師那邊變成實體鑰匙圈喔！'
+    explain: '答對了！一定要記得填姓名並上傳到指定的網站，作品才能傳送到老師那邊變成實體鑰匙圈喔！'
   }
 };
 
@@ -823,6 +827,7 @@ function loadConfig() {
     config.youtubeUrl = res.data.youtubeUrl || '';
     config.badgeVideoUrl = res.data.badgeVideoUrl || DEFAULT_BADGE_VIDEO_URL;
     config.printUrl = safeUrl(res.data.printUrl) || DEFAULT_PRINT_URL;
+    if (config.printUrl.indexOf(LEGACY_PRINT_URL_ID) !== -1) config.printUrl = DEFAULT_PRINT_URL;
     if (currentStudent) { renderVideo(); renderBadgeVideo(); renderPrintLink(); }
   });
 }
@@ -924,8 +929,8 @@ function goToStep(n) {
   $('stage-' + n).classList.remove('hidden');
   renderStageMap();
   if (n === 1) renderVideo();
-  if (n === 2) { renderPlanetGrid(); renderPrompt(); renderObservation(); }
-  if (n === 3) { renderBadgeVideo(); renderPrintLink(); }
+  if (n === 2) { renderPlanetGrid(); renderPrompt(); renderObservation(); renderPrintLink(); }
+  if (n === 3) { renderBadgeVideo(); }
   if (n === 4) {
     const pl = selectedPlanet ? '🪐 來自' + selectedPlanet + '（' + planetTypeLabel(selectedPlanet) + '）\n' : '';
     $('doneAlien').textContent = pl + ($('inAlienDesc').value || '（未填寫）');
@@ -1121,7 +1126,7 @@ function getCheckedIds() {
   return Array.from(document.querySelectorAll('[data-ck]')).filter(cb => cb.checked).map(cb => cb.dataset.ck);
 }
 
-/* ---------- 第三關：列印網站 ---------- */
+/* ---------- 第二關：上傳製作圖片檔案網站 ---------- */
 function renderPrintLink() {
   $('printLink').href = safeUrl(config.printUrl) || DEFAULT_PRINT_URL;
 }
@@ -1202,6 +1207,7 @@ function validateStage(n) {
     if (!selectedPlanet) return '請先選擇外星人的家鄉行星';
     if ($('inAlienDesc').value.trim().length < 10) return '外星人特徵至少要寫 10 個字喔';
     if (!promptGenerated) return '請先按「生成我的專屬提示詞」';
+    if (!$('cbUploaded').checked) return '請先到「上傳製作圖片檔案網站」上傳圖片並打勾確認';
     if (getCheckedIds().length < CHECKLIST.length) return '魔法圓檢查表要全部打勾才能過關';
     if (!matchIdea) return '請回答：生成的外星人符合你的想法嗎？';
     if ($('inMatchReason').value.trim().length < 5) return '請用至少 5 個字說明哪裡符合或不符合';
@@ -1212,7 +1218,6 @@ function validateStage(n) {
   }
   if (n === 3) {
     if (!quizState[3] || !quizState[3].passed) return '請先答對徽章影片小測驗';
-    if (!$('cbUploaded').checked) return '請確認已在列印網站上傳成功';
     if (!quizState[4] || !quizState[4].passed) return '請先答對小測驗';
   }
   return '';
@@ -1296,7 +1301,7 @@ const ANSWER_FIELDS = [
   { key: 'q3', label: '測驗3｜徽章影片', icon: '🎬', fmt: fmtQuiz },
   { key: 'q4', label: '測驗4｜上傳去處', icon: '🌀', fmt: fmtQuiz },
   { key: 'checklist', label: '魔法圓檢查表', icon: '☑️', fmt: fmtChecklist },
-  { key: 'uploadConfirmed', label: '列印網站上傳', icon: '📤', fmt: fmtUpload }
+  { key: 'uploadConfirmed', label: '圖片上傳', icon: '📤', fmt: fmtUpload }
 ];
 const TEXT_FIELDS = ANSWER_FIELDS.filter(f => f.card);
 
@@ -1361,8 +1366,8 @@ async function saveSettings() {
   const badgeVideoUrl = $('inBadgeVideo').value.trim();
   const printUrl = $('inPrintUrl').value.trim();
   if (badgeVideoUrl && !parseYouTubeId(badgeVideoUrl)) { showToast('看不懂徽章影片的 YouTube 網址，請確認', 'error'); return; }
-  if (!printUrl) { showToast('請先輸入列印網站網址', 'error'); return; }
-  if (!safeUrl(printUrl)) { showToast('列印網站網址要以 https:// 開頭', 'error'); return; }
+  if (!printUrl) { showToast('請先輸入上傳製作圖片檔案網站網址', 'error'); return; }
+  if (!safeUrl(printUrl)) { showToast('上傳製作圖片檔案網站網址要以 https:// 開頭', 'error'); return; }
   if (youtubeUrl && !parseYouTubeId(youtubeUrl)) { showToast('看不懂這個 YouTube 網址，請確認', 'error'); return; }
   const btn = $('btnSaveSettings');
   setBusy(btn, true, '儲存中…');
