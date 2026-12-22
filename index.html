@@ -93,7 +93,7 @@ main{flex:1;padding:20px 0 40px}
 .hero-emoji{font-size:3.4rem;line-height:1.1}
 .hero-title{font-size:1.6rem;font-weight:900;margin-top:6px}
 .hero-goal{max-width:640px;margin:8px auto 0;color:var(--slate-600)}
-.map-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.map-preview{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
 .map-stop{background:#fff;border:2px dashed var(--slate-300);border-radius:14px;padding:12px;text-align:center}
 .map-stop .num{font-size:.78rem;font-weight:700;color:var(--purple)}
 .map-stop .ico{font-size:1.8rem}
@@ -103,7 +103,24 @@ main{flex:1;padding:20px 0 40px}
 .student-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border-radius:var(--radius);padding:12px 16px;border:1px solid #ede9fe;box-shadow:0 4px 14px rgba(30,27,75,.06)}
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--green-l);display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:3px solid var(--green)}
 .xp-chip{background:var(--amber-l);color:var(--amber);font-weight:900;border-radius:999px;padding:4px 12px}
-.stage-map{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.stage-map{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+/* 星際探險日誌（線上學習單） */
+.ws-task{border:2px solid #ede9fe;border-radius:16px;padding:16px;margin-top:14px;background:#fff}
+.ws-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:8px}
+.ws-head .t{font-weight:900;font-size:1.08rem;color:var(--space2)}
+.ws-head .m{font-size:.8rem;color:var(--slate-500)}
+.ws-grid{display:grid;grid-template-columns:150px 1fr 1fr;gap:8px;align-items:stretch}
+.ws-grid .h{font-weight:700;font-size:.85rem;color:var(--slate-600);background:var(--purple-l);border-radius:10px;padding:8px 10px}
+.ws-grid .rl{font-weight:700;font-size:.92rem;display:flex;align-items:center;padding:0 4px}
+.ws-row{border:1px dashed var(--slate-200);border-radius:12px;padding:10px;margin-top:8px}
+.ws-row .grid-2{gap:8px}
+.ws-ta{min-height:76px}
+.ws-ok{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ws-ok label{display:flex;align-items:center;gap:6px;border:2px solid var(--slate-200);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:.9rem;background:#fff}
+.ws-ok input{width:18px;height:18px;accent-color:var(--purple)}
+.ws-ok label:has(input:checked){border-color:var(--purple);background:var(--purple-l)}
+.ws-status{font-size:.85rem;color:var(--slate-500)}
+.ws-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .pill{border-radius:14px;padding:10px 6px;text-align:center;font-weight:700;font-size:.88rem;border:2px solid var(--slate-200);background:#fff;color:var(--slate-500);min-height:44px}
 .pill .p-ico{display:block;font-size:1.3rem}
 .pill.done{border-color:var(--green);background:var(--green-l);color:var(--green-d)}
@@ -257,7 +274,10 @@ table.data tr:hover td{background:#faf5ff}
 }
 @media (max-width:480px){
   .card-grid{grid-template-columns:1fr}
-  .stage-map{grid-template-columns:repeat(2,1fr)}
+  .stage-map{grid-template-columns:repeat(3,1fr)}
+  .ws-grid{grid-template-columns:1fr}
+  .ws-grid .h:first-child{display:none}
+  .ws-actions{grid-template-columns:1fr}
 }
 @media print{.site-header,.site-footer,.banner-env{display:none}}
 
@@ -315,6 +335,7 @@ table.data tr:hover td{background:#faf5ff}
       <div class="hint center mt-1">已經玩過的同學輸入同一個帳號，就會接著上次的進度。</div>
     </div>
     <div class="map-preview">
+      <div class="map-stop"><div class="num">學習單</div><div class="ico">📓</div><div class="name">星際探險日誌</div><div class="small muted">第1–4節紀錄，隨時可填</div></div>
       <div class="map-stop"><div class="num">第一關</div><div class="ico">🛡️</div><div class="name">數位防護罩</div><div class="small muted">看影片，學會 P 圖不惡作劇</div></div>
       <div class="map-stop"><div class="num">第二關</div><div class="ico">🪄</div><div class="name">中文詠唱術</div><div class="small muted">畫出圓形外星人並上傳</div></div>
       <div class="map-stop"><div class="num">第三關</div><div class="ico">🌀</div><div class="name">實體傳送門</div><div class="small muted">看影片，做成鑰匙圈</div></div>
@@ -335,6 +356,86 @@ table.data tr:hover td{background:#faf5ff}
     </div>
 
     <div class="stage-map" id="stageMap"></div>
+
+    <!-- 星際探險日誌（線上學習單，第1–4節） -->
+    <div id="stage-0" class="quest-stage hidden">
+      <div class="card">
+        <div class="stage-head"><span class="stage-num">學習單</span><span class="stage-title">📓 星際探險日誌</span></div>
+        <div class="stage-goal">任務：把第 1～4 節的探險紀錄寫在這裡。可以先寫一部分按「先存起來」，下次登入會接著寫；全部寫完再按「完成學習單」。</div>
+        <div class="grid-2 mt-2">
+          <div>
+            <label class="label" for="wsGroup">我的組別</label>
+            <input class="input" id="wsGroup" inputmode="numeric" placeholder="例如：3">
+          </div>
+          <div class="ws-status" id="wsStatus" style="align-self:end">尚未儲存</div>
+        </div>
+
+        <div class="ws-task">
+          <div class="ws-head"><span class="t">任務1｜星際探險家：類地還是類木？</span><span class="m">第1節｜學生自學＋組內共學｜🟡 E度 20分</span></div>
+          <div class="small">問 E度：「類地行星和類木行星有什麼不同？」把答案整理進表格，再對照課本。</div>
+          <div class="ws-grid mt-2">
+            <div class="h">比較項目</div><div class="h">類地行星</div><div class="h">類木行星</div>
+            <div class="rl">成員（寫行星名）</div><textarea class="textarea ws-ta" id="ws1_mem_t" placeholder="類地行星有……"></textarea><textarea class="textarea ws-ta" id="ws1_mem_j" placeholder="類木行星有……"></textarea>
+            <div class="rl">主要組成</div><textarea class="textarea ws-ta" id="ws1_comp_t" placeholder="類地行星主要由……組成"></textarea><textarea class="textarea ws-ta" id="ws1_comp_j" placeholder="類木行星主要由……組成"></textarea>
+            <div class="rl">有沒有行星環</div><textarea class="textarea ws-ta" id="ws1_ring_t" placeholder="類地行星……"></textarea><textarea class="textarea ws-ta" id="ws1_ring_j" placeholder="類木行星……"></textarea>
+          </div>
+          <div class="label mt-2">🟡 查核</div>
+          <div class="ws-ok">
+            <label><input type="checkbox" id="ws1_c1">八顆行星都有分到（地球也算！）</label>
+            <label><input type="checkbox" id="ws1_c2">有對照課本</label>
+            <label><input type="checkbox" id="ws1_c3">組員互相檢查過</label>
+          </div>
+        </div>
+
+        <div class="ws-task">
+          <div class="ws-head"><span class="t">任務2｜外星生物設計師：和 E度 聊外星人</span><span class="m">第2節｜學生自學＋組間互學｜🟡 E度繪圖精靈 20分</span></div>
+          <div class="grid-2">
+            <div>
+              <label class="label" for="ws2_planet">我們的星球（地球除外）</label>
+              <select class="select" id="ws2_planet"><option value="">請選擇</option></select>
+            </div>
+            <div>
+              <div class="label">它是</div>
+              <div class="ws-ok">
+                <label><input type="radio" name="ws2_type" value="類地">類地行星</label>
+                <label><input type="radio" name="ws2_type" value="類木">類木行星</label>
+              </div>
+            </div>
+          </div>
+          <div class="label mt-2">至少追問 E度 3 題</div>
+          <div id="ws2_qa"></div>
+          <div class="label mt-2">外星人的 3 個特徵（每個都要寫「因為」）</div>
+          <div id="ws2_feat"></div>
+        </div>
+
+        <div class="ws-task">
+          <div class="ws-head"><span class="t">任務3｜Canva 變身外星人</span><span class="m">第3節｜學生自學＋組內共學｜不計 AI 時間</span></div>
+          <div class="small">簡報要有這 4 樣，做完打勾：</div>
+          <div class="ws-ok mt-1">
+            <label><input type="checkbox" id="ws3_c1">① 星球名稱與類別（類地／類木）</label>
+            <label><input type="checkbox" id="ws3_c2">② 星球的模樣與環境</label>
+            <label><input type="checkbox" id="ws3_c3">③ 外星人模樣＋「因為這顆星球……」</label>
+            <label><input type="checkbox" id="ws3_c4">④ 最後的模樣與組別、座號</label>
+          </div>
+          <div class="ws-ok mt-1">
+            <label><input type="checkbox" id="ws3_own">🔴 我只用自己的照片，沒有用同學的臉</label>
+          </div>
+          <label class="label mt-2" for="ws3_role">我在簡報裡負責</label>
+          <textarea class="textarea ws-ta" id="ws3_role" placeholder="例如：找星球的資料、排版第 2 頁"></textarea>
+        </div>
+
+        <div class="ws-task">
+          <div class="ws-head"><span class="t">任務4｜分組上台：我給別組的回饋</span><span class="m">第4節｜組間互學｜不使用 AI</span></div>
+          <div class="small">用句型寫回饋：「＿＿特徵跟＿＿環境有關，因為＿＿。」並判斷是否符合類地／類木特徵。</div>
+          <div id="ws4_fb"></div>
+        </div>
+
+        <div class="ws-actions">
+          <button class="btn btn-ghost" id="btnWsSave" onclick="saveWorksheet(false)">💾 先存起來</button>
+          <button class="btn btn-primary" id="btnWsDone" onclick="saveWorksheet(true)">📓 完成學習單</button>
+        </div>
+      </div>
+    </div>
 
     <!-- 第一關 -->
     <div id="stage-1" class="quest-stage hidden">
@@ -498,6 +599,7 @@ table.data tr:hover td{background:#faf5ff}
           <div class="detail-val" id="doneAlien">-</div>
         </div>
         <div class="row mt-3" style="justify-content:center">
+          <button class="btn btn-ghost" onclick="goToStep(0)">📓 看學習單</button>
           <button class="btn btn-ghost" onclick="goToStep(1)">🔁 回顧第一關</button>
           <button class="btn btn-ghost" onclick="goToStep(2)">🔁 回顧第二關</button>
           <button class="btn btn-ghost" onclick="goToStep(3)">🔁 回顧第三關</button>
@@ -594,8 +696,9 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.3';
+const APP_VERSION = 'v1.4';
 const CHANGELOG = [
+  { version: 'v1.4', date: '2026-12-22', desc: '新增「📓 學習單｜星際探險日誌」：把星之航道紙本學習單任務1–4（類地／類木比較、追問 E度、外星人特徵、Canva 檢查、給別組回饋）搬到網站上，登入後隨時可填、可先存起來，不影響三關進度與 XP；教師主控台表格多一欄「學習單」，詳情可看完整作答。後端需更新 GAS（Students 新增 worksheet 欄、新增 saveWorksheet 動作）。' },
   { version: 'v1.3', date: '2026-12-01', desc: '「開啟列印網站」改為「上傳製作圖片檔案網站」並移到第二關（步驟四，作品觀察站改為步驟五）；網址換成 https://st887105.github.io/20261129/（試算表若仍是舊列印網址會自動改用新網址）；上傳確認改在第二關檢查；第三關任務說明與小測驗文字同步調整。' },
   { version: 'v1.2', date: '2026-10-09', desc: '第二關改版：橫幅固定寫「姓名@Gemini AI」；先選外星人的家鄉行星並描述特徵，才會生成專屬提示詞；加入 Gemini「建立圖像」操作指引；新增作品觀察站（是否符合想法、類地／類木行星判斷、行星特徵填充題）；小測驗改為「標示 @Gemini AI 代表 AI 生成」。第三關新增徽章製作影片與影片測驗（影片網址可在 Config 的 badgeVideoUrl 修改）。' },
   { version: 'v1.1', date: '2026-10-09', desc: '教師密碼與 YouTube 影片網址改為直接在試算表「Config」工作表修改（teacherPassword／youtubeUrl），改完立即生效；主控台網址設定區加上提示。' },
@@ -608,6 +711,7 @@ const ACCOUNT_PATTERN = /^ptc[a-z0-9]+$/;
 const CONN_ERROR = '⚠️ 系統暫時無法連線，請確認網路後重新整理頁面。';
 
 const STAGES = [
+  { step: 0, ico: '📓', name: '學習單' },
   { step: 1, ico: '🛡️', name: '數位防護罩' },
   { step: 2, ico: '🪄', name: '中文詠唱術' },
   { step: 3, ico: '🌀', name: '實體傳送門' },
@@ -696,6 +800,8 @@ let selectedPlanet = '';
 let promptGenerated = false;
 let matchIdea = '';
 let ptState = { passed: false, answer: '', wrong: 0 };
+let wsState = { done: false, savedAt: '', d: {} }; // 學習單（星際探險日誌）
+let wsRendered = false;
 
 let teacherPwd = '';
 let allStudents = [];
@@ -906,6 +1012,8 @@ function restoreFromStudent(s) {
   renderPlanetGrid();
   renderPrompt();
   renderObservation();
+  wsState = parseWorksheet(s.worksheet);
+  wsRendered = false;
 }
 
 /* =====================================================================
@@ -914,6 +1022,12 @@ function restoreFromStudent(s) {
 function renderStageMap() {
   $('stageMap').innerHTML = STAGES.map(s => {
     let cls = 'pill';
+    if (s.step === 0) {
+      if (viewingStep === 0) cls += ' active';
+      else if (wsState.done) cls += ' done';
+      const m0 = (wsState.done && viewingStep !== 0) ? '✅ ' : '';
+      return `<button class="${cls}" onclick="goToStep(0)"><span class="p-ico">${s.ico}</span>${m0}${s.name}</button>`;
+    }
     if (s.step === viewingStep) cls += ' active';
     else if (s.step < maxStepReached || (s.step === 4 && maxStepReached === 4)) cls += ' done';
     else if (s.step > maxStepReached) cls += ' locked';
@@ -928,6 +1042,7 @@ function goToStep(n) {
   document.querySelectorAll('.quest-stage').forEach(el => el.classList.add('hidden'));
   $('stage-' + n).classList.remove('hidden');
   renderStageMap();
+  if (n === 0) renderWorksheet();
   if (n === 1) renderVideo();
   if (n === 2) { renderPlanetGrid(); renderPrompt(); renderObservation(); renderPrintLink(); }
   if (n === 3) { renderBadgeVideo(); }
@@ -1266,6 +1381,162 @@ async function saveStepAndGo(nextStep, btn) {
 }
 
 /* =====================================================================
+   學習單｜星際探險日誌（紙本學習單任務1–4 線上版，不影響關卡進度）
+   ===================================================================== */
+function parseWorksheet(v) {
+  try {
+    const o = JSON.parse(v || '{}');
+    return { done: !!o.done, savedAt: o.savedAt || '', d: o.d || {} };
+  } catch (e) { return { done: false, savedAt: '', d: {} }; }
+}
+function okRadios(name, val, opts) {
+  return '<div class="ws-ok">' + opts.map(o => `<label><input type="radio" name="${name}" value="${o}"${val === o ? ' checked' : ''}>${o}</label>`).join('') + '</div>';
+}
+function radioVal(name) {
+  const el = document.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : '';
+}
+function setRadio(name, val) {
+  document.querySelectorAll('input[name="' + name + '"]').forEach(el => { el.checked = (el.value === val); });
+}
+function renderWorksheet() {
+  if (wsRendered) return;
+  const d = wsState.d || {};
+  const t1 = d.t1 || {}, t2 = d.t2 || {}, t3 = d.t3 || {};
+  const qa = t2.qa || [], ft = t2.ft || [], fb = d.t4 || [];
+  $('wsGroup').value = d.g || '';
+  ['mt', 'mj', 'ct', 'cj', 'rt', 'rj'].forEach((k, i) => {
+    $(['ws1_mem_t', 'ws1_mem_j', 'ws1_comp_t', 'ws1_comp_j', 'ws1_ring_t', 'ws1_ring_j'][i]).value = t1[k] || '';
+  });
+  [1, 2, 3].forEach(i => { $('ws1_c' + i).checked = !!(t1.c || [])[i - 1]; });
+  $('ws2_planet').innerHTML = '<option value="">請選擇</option>' + PLANETS.map(p => `<option value="${escapeHtml(p.name)}">${p.ico} ${escapeHtml(p.name)}</option>`).join('');
+  $('ws2_planet').value = t2.p || '';
+  setRadio('ws2_type', t2.ty || '');
+  $('ws2_qa').innerHTML = [0, 1, 2].map(i => {
+    const r = qa[i] || {};
+    return `<div class="ws-row">
+      <div class="grid-2">
+        <div><label class="label" for="ws2_q${i}">第 ${i + 1} 題：我問 E度</label><textarea class="textarea ws-ta" id="ws2_q${i}" placeholder="${i === 0 ? '例：這顆星球上住在哪裡？' : ''}">${escapeHtml(r.q || '')}</textarea></div>
+        <div><label class="label" for="ws2_a${i}">E度 回答的重點</label><textarea class="textarea ws-ta" id="ws2_a${i}">${escapeHtml(r.a || '')}</textarea></div>
+      </div>
+      <div class="small bold mt-1">跟任務1的事實對得上嗎？</div>
+      ${okRadios('ws2_ok' + i, r.ok || '', ['對得上', '要再查'])}
+    </div>`;
+  }).join('');
+  $('ws2_feat').innerHTML = [0, 1, 2].map(i => {
+    const r = ft[i] || {};
+    return `<div class="ws-row"><div class="grid-2">
+      <div><label class="label" for="ws2_f${i}">外星人特徵 ${i + 1}</label><textarea class="textarea ws-ta" id="ws2_f${i}" placeholder="${i === 0 ? '例：飄在空中' : ''}">${escapeHtml(r.f || '')}</textarea></div>
+      <div><label class="label" for="ws2_w${i}">因為這顆星球……</label><textarea class="textarea ws-ta" id="ws2_w${i}" placeholder="${i === 0 ? '例：沒有堅固的土地可以站' : ''}">${escapeHtml(r.w || '')}</textarea></div>
+    </div></div>`;
+  }).join('');
+  [1, 2, 3, 4].forEach(i => { $('ws3_c' + i).checked = !!(t3.c || [])[i - 1]; });
+  $('ws3_own').checked = !!t3.own;
+  $('ws3_role').value = t3.role || '';
+  $('ws4_fb').innerHTML = [0, 1].map(i => {
+    const r = fb[i] || {};
+    return `<div class="ws-row">
+      <div class="grid-2">
+        <div><label class="label" for="ws4_g${i}">回饋第幾組</label><input class="input" id="ws4_g${i}" inputmode="numeric" placeholder="例如：2" value="${escapeHtml(r.g || '')}"></div>
+        <div></div>
+      </div>
+      <label class="label mt-1" for="ws4_t${i}">我的回饋</label>
+      <textarea class="textarea ws-ta" id="ws4_t${i}" placeholder="＿＿特徵跟＿＿環境有關，因為＿＿。">${escapeHtml(r.t || '')}</textarea>
+      <div class="small bold mt-1">符合類地／類木特徵嗎？</div>
+      ${okRadios('ws4_ok' + i, r.ok || '', ['符合', '要再修'])}
+    </div>`;
+  }).join('');
+  wsRendered = true;
+  renderWsStatus();
+}
+function renderWsStatus() {
+  $('wsStatus').textContent = wsState.done ? '✅ 已完成（' + (wsState.savedAt || '') + '），還可以修改後再存'
+    : (wsState.savedAt ? '💾 已存到 ' + wsState.savedAt + '，還沒完成' : '尚未儲存');
+}
+function collectWorksheet() {
+  const v = id => $(id).value.trim();
+  return {
+    g: v('wsGroup'),
+    t1: { mt: v('ws1_mem_t'), mj: v('ws1_mem_j'), ct: v('ws1_comp_t'), cj: v('ws1_comp_j'), rt: v('ws1_ring_t'), rj: v('ws1_ring_j'),
+          c: [1, 2, 3].map(i => $('ws1_c' + i).checked) },
+    t2: { p: $('ws2_planet').value, ty: radioVal('ws2_type'),
+          qa: [0, 1, 2].map(i => ({ q: v('ws2_q' + i), a: v('ws2_a' + i), ok: radioVal('ws2_ok' + i) })),
+          ft: [0, 1, 2].map(i => ({ f: v('ws2_f' + i), w: v('ws2_w' + i) })) },
+    t3: { c: [1, 2, 3, 4].map(i => $('ws3_c' + i).checked), own: $('ws3_own').checked, role: v('ws3_role') },
+    t4: [0, 1].map(i => ({ g: v('ws4_g' + i), t: v('ws4_t' + i), ok: radioVal('ws4_ok' + i) }))
+  };
+}
+function validateWorksheet(d) {
+  if (!d.g) return '請填寫組別';
+  if (!(d.t1.mt && d.t1.mj && d.t1.ct && d.t1.cj && d.t1.rt && d.t1.rj)) return '任務1：比較表 6 格都要寫';
+  if (!d.t2.p || !d.t2.ty) return '任務2：請選星球，並勾選類地或類木';
+  for (let i = 0; i < 3; i++) {
+    const r = d.t2.qa[i];
+    if (!r.q || !r.a || !r.ok) return '任務2：第 ' + (i + 1) + ' 題的問題、E度回答、對得上嗎都要填';
+  }
+  for (let i = 0; i < 3; i++) {
+    const r = d.t2.ft[i];
+    if (!r.f || !r.w) return '任務2：外星人特徵 ' + (i + 1) + ' 和「因為」都要寫';
+  }
+  if (!d.t3.c.every(Boolean)) return '任務3：簡報 4 項做完才打勾';
+  if (!d.t3.own) return '任務3：請確認只用自己的照片';
+  if (!d.t4.some(r => r.g && r.t && r.ok)) return '任務4：至少給一組回饋（組別、回饋、符合嗎）';
+  return '';
+}
+async function saveWorksheet(finish) {
+  if (saving || !currentStudent) return;
+  const d = collectWorksheet();
+  if (finish) {
+    const msg = validateWorksheet(d);
+    if (msg) { showToast(msg, 'error'); return; }
+  }
+  const done = finish ? true : (wsState.done && !validateWorksheet(d));
+  const btn = finish ? $('btnWsDone') : $('btnWsSave');
+  saving = true;
+  setBusy(btn, true, '傳送中…');
+  try {
+    const res = await callGAS_POST({ action: 'saveWorksheet', account: currentStudent.account, worksheet: JSON.stringify({ v: 1, done: done, d: d }) });
+    if (!res.success) throw new Error(res.message || '儲存失敗');
+    hideConnectionError();
+    currentStudent = res.data;
+    wsState = parseWorksheet(currentStudent.worksheet);
+    renderWsStatus();
+    renderStageMap();
+    showToast(finish ? '📓 學習單完成，已存到老師那裡！' : '💾 已先存起來', 'success');
+  } catch (err) {
+    if (/連線/.test(err.message)) showConnectionError();
+    else showToast(err.message, 'error');
+  } finally {
+    setBusy(btn, false);
+    saving = false;
+  }
+}
+// 教師端顯示
+function worksheetBadge(v) {
+  const w = parseWorksheet(v);
+  if (w.done) return '✅ 完成';
+  return w.savedAt ? '📝 填寫中' : '—';
+}
+function fmtWorksheet(v) {
+  const w = parseWorksheet(v);
+  if (!w.savedAt) return '—';
+  const d = w.d || {}, t1 = d.t1 || {}, t2 = d.t2 || {}, t3 = d.t3 || {};
+  const x = s => s || '（空白）';
+  const lines = [];
+  lines.push((w.done ? '✅ 已完成' : '📝 填寫中') + '｜組別：' + x(d.g) + '｜' + w.savedAt);
+  lines.push('【任務1】成員：類地 ' + x(t1.mt) + '／類木 ' + x(t1.mj));
+  lines.push('　組成：類地 ' + x(t1.ct) + '／類木 ' + x(t1.cj));
+  lines.push('　行星環：類地 ' + x(t1.rt) + '／類木 ' + x(t1.rj));
+  lines.push('　查核：' + ['八顆行星', '對照課本', '組員互查'].filter((_, i) => (t1.c || [])[i]).join('、'));
+  lines.push('【任務2】星球：' + x(t2.p) + '（' + x(t2.ty) + '）');
+  (t2.qa || []).forEach((r, i) => lines.push('　問' + (i + 1) + '：' + x(r.q) + '　→ ' + x(r.a) + '（' + x(r.ok) + '）'));
+  (t2.ft || []).forEach((r, i) => lines.push('　特徵' + (i + 1) + '：' + x(r.f) + '，因為 ' + x(r.w)));
+  lines.push('【任務3】簡報 ' + (t3.c || []).filter(Boolean).length + '/4 項｜只用自己照片：' + (t3.own ? '是' : '否') + '｜負責：' + x(t3.role));
+  (d.t4 || []).forEach((r, i) => { if (r.g || r.t) lines.push('【任務4】給第 ' + x(r.g) + ' 組：' + x(r.t) + '（' + x(r.ok) + '）'); });
+  return lines.join('\n');
+}
+
+/* =====================================================================
    教師主控台
    ===================================================================== */
 function fmtQuiz(v) {
@@ -1289,6 +1560,7 @@ function fmtMatch(v) { return v || '—'; }
 
 // 欄位統一定義：日後加欄位只改這裡，三種檢視一起生效（card:true → 圖卡「全部」模式顯示）
 const ANSWER_FIELDS = [
+  { key: 'worksheet', label: '學習單｜星際探險日誌', icon: '📓', fmt: fmtWorksheet },
   { key: 'planet', label: '家鄉行星', icon: '🪐', card: true },
   { key: 'alienDesc', label: '外星人特徵', icon: '👽', card: true },
   { key: 'matchIdea', label: '符合想法嗎', icon: '🎯', fmt: fmtMatch, card: true },
@@ -1491,11 +1763,12 @@ function renderTable(list) {
       <td class="nowrap small">${[1, 2, 3, 4].map(i => escapeHtml(fmtQuiz(s['q' + i]))).join('<br>')}</td>
       <td class="nowrap">${escapeHtml(fmtChecklist(s.checklist))}</td>
       <td class="nowrap">${escapeHtml(fmtUpload(s.uploadConfirmed))}</td>
+      <td class="nowrap">${escapeHtml(worksheetBadge(s.worksheet))}</td>
       <td class="nowrap small muted">${escapeHtml(s.updatedAt || '')}</td>
       <td><button class="btn btn-ghost btn-sm" onclick="openDetail('${escapeHtml(s.account)}')">詳情</button></td>
     </tr>`).join('');
   return `<div class="table-wrap"><table class="data">
-    <thead><tr><th>帳號</th><th>姓名</th><th>班級</th><th>進度</th><th>XP</th><th>行星／類型</th><th>符合想法</th><th>測驗 1~4</th><th>圓形檢核</th><th>上傳</th><th>更新時間</th><th></th></tr></thead>
+    <thead><tr><th>帳號</th><th>姓名</th><th>班級</th><th>進度</th><th>XP</th><th>行星／類型</th><th>符合想法</th><th>測驗 1~4</th><th>圓形檢核</th><th>上傳</th><th>學習單</th><th>更新時間</th><th></th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
