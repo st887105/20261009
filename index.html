@@ -361,7 +361,7 @@ table.data tr:hover td{background:#faf5ff}
     <div id="stage-0" class="quest-stage hidden">
       <div class="card">
         <div class="stage-head"><span class="stage-num">學習單</span><span class="stage-title">📓 星際探險日誌</span></div>
-        <div class="stage-goal">任務：把第 1～4 節的探險紀錄寫在這裡。可以先寫一部分按「先存起來」，下次登入會接著寫；全部寫完再按「完成學習單」。</div>
+        <div class="stage-goal">任務：把第 1～4 節的探險紀錄寫在這裡。打字時會自動暫存在這台電腦，每分鐘也會自動存上雲端；想馬上存可以按「存到雲端」。全部寫完再按「完成學習單」。</div>
         <div class="grid-2 mt-2">
           <div>
             <label class="label" for="wsGroup">我的組別</label>
@@ -431,7 +431,7 @@ table.data tr:hover td{background:#faf5ff}
         </div>
 
         <div class="ws-actions">
-          <button class="btn btn-ghost" id="btnWsSave" onclick="saveWorksheet(false)">💾 先存起來</button>
+          <button class="btn btn-ghost" id="btnWsSave" onclick="saveWorksheet(false)">💾 存到雲端</button>
           <button class="btn btn-primary" id="btnWsDone" onclick="saveWorksheet(true)">📓 完成學習單</button>
         </div>
       </div>
@@ -654,7 +654,9 @@ table.data tr:hover td{background:#faf5ff}
         <button class="btn btn-ghost btn-sm" id="vTable" onclick="setTeacherView('table')">📋 表格</button>
         <button class="btn btn-ghost btn-sm" id="vList" onclick="setTeacherView('list')">📝 清單</button>
         <button class="btn btn-ghost btn-sm" id="vCards" onclick="setTeacherView('cards')">🖼️ 圖卡</button>
+        <button class="btn btn-ghost btn-sm" id="vWs" onclick="setTeacherView('ws')">📓 學習單</button>
         <select class="select hidden" id="fFocus" onchange="renderStudents()"></select>
+        <select class="select hidden" id="fWsItem" onchange="renderStudents()"></select>
       </div>
 
       <div class="mt-2" id="teacherBody"></div>
@@ -696,8 +698,9 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.5';
+const APP_VERSION = 'v1.6';
 const CHANGELOG = [
+  { version: 'v1.6', date: '2026-12-24', desc: '學習單按完成後不會再被改回未完成。學習單自動暫存：打字時自動存在這台電腦，有改動時每 60 秒自動存上雲端，關分頁或切走時也會送出；重新開啟時若這台電腦有比雲端新的內容會自動找回。「先存起來」改名「存到雲端」。教師主控台新增「📓 學習單」檢視，可選項目（任務1成員／組成／行星環、任務2星球／追問／特徵、任務3、任務4）一次看全班答案；後端同步寫一人一列一題一欄的「學習單紀錄」工作表與「學習單存檔歷程」。' },
   { version: 'v1.5', date: '2026-12-24', desc: '「📓 學習單｜星際探險日誌」改排在關卡列最後面（三關與通關之後），登入頁預覽與通關頁按鈕順序一起調整；已存的學習單作答與進度不變。' },
   { version: 'v1.4', date: '2026-12-22', desc: '新增「📓 學習單｜星際探險日誌」：把星之航道紙本學習單任務1–4（類地／類木比較、追問 E度、外星人特徵、Canva 檢查、給別組回饋）搬到網站上，登入後隨時可填、可先存起來，不影響三關進度與 XP；教師主控台表格多一欄「學習單」，詳情可看完整作答。後端需更新 GAS（Students 新增 worksheet 欄、新增 saveWorksheet 動作）。' },
   { version: 'v1.3', date: '2026-12-01', desc: '「開啟列印網站」改為「上傳製作圖片檔案網站」並移到第二關（步驟四，作品觀察站改為步驟五）；網址換成 https://st887105.github.io/20261129/（試算表若仍是舊列印網址會自動改用新網址）；上傳確認改在第二關檢查；第三關任務說明與小測驗文字同步調整。' },
@@ -803,6 +806,11 @@ let matchIdea = '';
 let ptState = { passed: false, answer: '', wrong: 0 };
 let wsState = { done: false, savedAt: '', d: {} }; // 學習單（星際探險日誌）
 let wsRendered = false;
+let wsRecovered = false;
+let wsDirty = false;        // 有改動但還沒存上雲端
+let wsLastCloudSave = 0;    // 上次存上雲端的時間（毫秒）
+let wsDraftTimer = null;
+const WS_AUTOSAVE_MS = 60000; // 每 60 秒自動存上雲端（有改動才存）
 
 let teacherPwd = '';
 let allStudents = [];
@@ -969,7 +977,9 @@ function doLogin() {
 }
 
 function logout() {
+  if (wsDirty && currentStudent && wsRendered) { saveWsDraft(); saveWorksheet(false, true); }
   currentStudent = null;
+  wsRendered = false;
   showView('login');
 }
 
@@ -1015,6 +1025,17 @@ function restoreFromStudent(s) {
   renderObservation();
   wsState = parseWorksheet(s.worksheet);
   wsRendered = false;
+  wsDirty = false;
+  wsLastCloudSave = Date.now();
+  wsRecovered = false;
+  const draft = loadWsDraft(s.account);
+  // 這台電腦有比雲端新的暫存（例如沒按存就關掉），用暫存，並標記要再上傳；雲端較新就用雲端
+  if (draft && draft.d && draft.at > wsTimeMs(wsState.savedAt) && JSON.stringify(draft.d) !== JSON.stringify(wsState.d)) {
+    wsState = { done: wsState.done, savedAt: wsState.savedAt, d: draft.d };
+    wsDirty = true;
+    wsRecovered = true;
+    wsLastCloudSave = 0; // 找回的內容下一輪就自動上傳
+  }
 }
 
 /* =====================================================================
@@ -1448,11 +1469,60 @@ function renderWorksheet() {
     </div>`;
   }).join('');
   wsRendered = true;
+  bindWsAutosave();
   renderWsStatus();
 }
+// ===== 學習單自動暫存（v1.6）=====
+function wsTimeMs(t) {
+  // 雲端時間格式 yyyy-MM-dd HH:mm（台灣時間）
+  const m = String(t || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+  if (!m) return 0;
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5]) + 59999; // 同一分鐘內視為雲端較新
+}
+function wsDraftKey(acc) { return 'keychain_ws_draft_' + acc; }
+function loadWsDraft(acc) {
+  try { return JSON.parse(storageGet(wsDraftKey(acc)) || 'null'); } catch (e) { return null; }
+}
+function saveWsDraft() {
+  if (!currentStudent || !wsRendered) return;
+  storageSet(wsDraftKey(currentStudent.account), JSON.stringify({ at: Date.now(), d: collectWorksheet() }));
+}
+let wsBound = false;
+function bindWsAutosave() {
+  if (wsBound) return;
+  wsBound = true;
+  const box = $('stage-0');
+  const onEdit = () => {
+    if (!currentStudent || !wsRendered) return;
+    wsDirty = true;
+    wsRecovered = false;
+    clearTimeout(wsDraftTimer);
+    wsDraftTimer = setTimeout(() => { saveWsDraft(); renderWsStatus(); }, 600);
+  };
+  box.addEventListener('input', onEdit);
+  box.addEventListener('change', onEdit);
+  // 每 15 秒檢查一次：有改動且距上次上傳超過 60 秒就自動存上雲端
+  setInterval(() => {
+    if (wsDirty && !saving && currentStudent && wsRendered && Date.now() - wsLastCloudSave >= WS_AUTOSAVE_MS) saveWorksheet(false, true);
+  }, 15000);
+  // 關分頁、切到別的 App 時，把還沒上傳的內容送出去
+  const flush = () => {
+    if (!wsDirty || !currentStudent || !wsRendered) return;
+    saveWsDraft();
+    try {
+      const d = collectWorksheet();
+      const body = JSON.stringify({ action: 'saveWorksheet', account: currentStudent.account, worksheet: JSON.stringify({ v: 1, done: !!wsState.done, d: d }) });
+      navigator.sendBeacon && navigator.sendBeacon(DEFAULT_GAS_URL, new Blob([body], { type: 'text/plain' }));
+    } catch (e) {}
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide', flush);
+}
 function renderWsStatus() {
-  $('wsStatus').textContent = wsState.done ? '✅ 已完成（' + (wsState.savedAt || '') + '），還可以修改後再存'
-    : (wsState.savedAt ? '💾 已存到 ' + wsState.savedAt + '，還沒完成' : '尚未儲存');
+  let t = wsState.done ? '✅ 已完成（雲端 ' + (wsState.savedAt || '') + '），還可以修改後再存'
+    : (wsState.savedAt ? '💾 雲端已存到 ' + wsState.savedAt + '，還沒完成' : '尚未存到雲端');
+  if (wsDirty) t = (wsRecovered ? '♻️ 找回這台電腦上次沒上傳的內容，' : '✏️ 已暫存在這台電腦，') + '稍後會自動存上雲端';
+  $('wsStatus').textContent = t;
 }
 function collectWorksheet() {
   const v = id => $(id).value.trim();
@@ -1484,31 +1554,41 @@ function validateWorksheet(d) {
   if (!d.t4.some(r => r.g && r.t && r.ok)) return '任務4：至少給一組回饋（組別、回饋、符合嗎）';
   return '';
 }
-async function saveWorksheet(finish) {
-  if (saving || !currentStudent) return;
+async function saveWorksheet(finish, auto) {
+  if (saving || !currentStudent || !wsRendered) return;
   const d = collectWorksheet();
+  saveWsDraft();
   if (finish) {
     const msg = validateWorksheet(d);
     if (msg) { showToast(msg, 'error'); return; }
   }
-  const done = finish ? true : (wsState.done && !validateWorksheet(d));
+  const done = finish || wsState.done; // 已完成就不會被改回未完成
   const btn = finish ? $('btnWsDone') : $('btnWsSave');
+  const sentAt = Date.now();
   saving = true;
-  setBusy(btn, true, '傳送中…');
+  if (!auto) setBusy(btn, true, '傳送中…');
   try {
     const res = await callGAS_POST({ action: 'saveWorksheet', account: currentStudent.account, worksheet: JSON.stringify({ v: 1, done: done, d: d }) });
     if (!res.success) throw new Error(res.message || '儲存失敗');
     hideConnectionError();
     currentStudent = res.data;
-    wsState = parseWorksheet(currentStudent.worksheet);
+    const cloud = parseWorksheet(currentStudent.worksheet);
+    wsState = { done: cloud.done, savedAt: cloud.savedAt, d: d };
+    wsLastCloudSave = Date.now();
+    // 傳送中如果又打了字，保留「有改動」狀態，下次再自動存
+    const draft = loadWsDraft(currentStudent.account);
+    wsDirty = !!(draft && draft.at > sentAt && JSON.stringify(draft.d) !== JSON.stringify(d));
+    wsRecovered = false;
     renderWsStatus();
     renderStageMap();
-    showToast(finish ? '📓 學習單完成，已存到老師那裡！' : '💾 已先存起來', 'success');
+    if (!auto) showToast(finish ? '📓 學習單完成，已存到老師那裡！' : '💾 已存到雲端', 'success');
   } catch (err) {
-    if (/連線/.test(err.message)) showConnectionError();
-    else showToast(err.message, 'error');
+    wsLastCloudSave = Date.now(); // 失敗也等下一輪再試，避免一直重送
+    if (auto) { $('wsStatus').textContent = '⚠️ 自動存雲端沒成功，內容已暫存在這台電腦，稍後會再試'; }
+    else if (/連線/.test(err.message)) showConnectionError();
+    else showToast(err.message + '（內容已暫存在這台電腦）', 'error');
   } finally {
-    setBusy(btn, false);
+    if (!auto) setBusy(btn, false);
     saving = false;
   }
 }
@@ -1733,11 +1813,13 @@ function renderStats(list) {
 }
 
 function renderStudents() {
-  ['table', 'list', 'cards'].forEach(m => {
-    const id = { table: 'vTable', list: 'vList', cards: 'vCards' }[m];
+  ['table', 'list', 'cards', 'ws'].forEach(m => {
+    const id = { table: 'vTable', list: 'vList', cards: 'vCards', ws: 'vWs' }[m];
     $(id).classList.toggle('active', teacherViewMode === m);
   });
   $('fFocus').classList.toggle('hidden', teacherViewMode !== 'cards');
+  $('fWsItem').classList.toggle('hidden', teacherViewMode !== 'ws');
+  if (!$('fWsItem').options.length) $('fWsItem').innerHTML = WS_ITEMS.map(it => `<option value="${it.key}">${escapeHtml(it.label)}</option>`).join('');
 
   const list = getFiltered();
   renderStats(list);
@@ -1748,7 +1830,47 @@ function renderStudents() {
   }
   if (teacherViewMode === 'table') body.innerHTML = renderTable(list);
   else if (teacherViewMode === 'list') body.innerHTML = renderList(list);
+  else if (teacherViewMode === 'ws') body.innerHTML = renderWorksheets(list);
   else body.innerHTML = renderCards(list);
+}
+
+// 學習單檢視：選一個項目，一次看全班的答案
+const WS_ITEMS = [
+  { key: 'all', label: '📓 全部內容（每人一張卡）' },
+  { key: 't1m', label: '任務1｜成員（類地／類木）', f: d => '類地：' + v_(d.t1 && d.t1.mt) + '\n類木：' + v_(d.t1 && d.t1.mj) },
+  { key: 't1c', label: '任務1｜主要組成', f: d => '類地：' + v_(d.t1 && d.t1.ct) + '\n類木：' + v_(d.t1 && d.t1.cj) },
+  { key: 't1r', label: '任務1｜有沒有行星環', f: d => '類地：' + v_(d.t1 && d.t1.rt) + '\n類木：' + v_(d.t1 && d.t1.rj) },
+  { key: 't2p', label: '任務2｜星球與類地／類木', f: d => v_(d.t2 && d.t2.p) + '（' + v_(d.t2 && d.t2.ty) + '）' },
+  { key: 't2q', label: '任務2｜追問 E度 3 題', f: d => ((d.t2 && d.t2.qa) || []).map((r, i) => '問' + (i + 1) + '：' + v_(r.q) + '\n→ ' + v_(r.a) + '（' + v_(r.ok) + '）').join('\n') },
+  { key: 't2f', label: '任務2｜外星人特徵與因為', f: d => ((d.t2 && d.t2.ft) || []).map((r, i) => (i + 1) + '. ' + v_(r.f) + '，因為 ' + v_(r.w)).join('\n') },
+  { key: 't3', label: '任務3｜簡報檢查與分工', f: d => '簡報 ' + ((d.t3 && d.t3.c) || []).filter(Boolean).length + '/4 項｜只用自己照片：' + (d.t3 && d.t3.own ? '是' : '否') + '\n負責：' + v_(d.t3 && d.t3.role) },
+  { key: 't4', label: '任務4｜給別組的回饋', f: d => (d.t4 || []).filter(r => r.g || r.t).map(r => '給第 ' + v_(r.g) + ' 組：' + v_(r.t) + '（' + v_(r.ok) + '）').join('\n') || '（空白）' }
+];
+function v_(x) { return (x === undefined || x === null || x === '') ? '（空白）' : String(x); }
+function renderWorksheets(list) {
+  const item = WS_ITEMS.find(it => it.key === $('fWsItem').value) || WS_ITEMS[0];
+  const rows = list.map(s => ({ s: s, w: parseWorksheet(s.worksheet) }))
+    .sort((a, b) => String(a.s.className).localeCompare(String(b.s.className)) || String((a.w.d || {}).g || 'zz').localeCompare(String((b.w.d || {}).g || 'zz'), 'zh-Hant', { numeric: true }));
+  const done = rows.filter(r => r.w.done).length, doing = rows.filter(r => !r.w.done && r.w.savedAt).length;
+  const head = `<div class="small muted">📓 已完成 ${done} 人｜暫存中 ${doing} 人｜還沒寫 ${rows.length - done - doing} 人（右上可選項目；試算表「學習單紀錄」工作表也有一人一列的版本）</div>`;
+  if (item.key === 'all') {
+    return head + '<div class="card-grid mt-2">' + rows.map(r => `
+    <div class="s-card" onclick="openDetail('${escapeHtml(r.s.account)}')">
+      <div class="row"><span class="s-card-name">📓 ${escapeHtml(r.s.name)}</span><div class="spacer"></div><span class="tag ${r.w.done ? 'tag-green' : 'tag-amber'}">${escapeHtml(worksheetBadge(r.s.worksheet))}</span></div>
+      <div class="small muted">${escapeHtml(r.s.className || '')} ${escapeHtml(r.s.account)}</div>
+      <div class="detail-val small mt-1">${escapeHtml(fmtWorksheet(r.s.worksheet))}</div>
+    </div>`).join('') + '</div>';
+  }
+  const body = rows.map(r => `<tr>
+      <td class="nowrap bold">${escapeHtml(r.s.name)}</td>
+      <td class="nowrap">${escapeHtml(r.s.className || '—')}</td>
+      <td class="nowrap">${escapeHtml((r.w.d || {}).g || '—')}</td>
+      <td class="nowrap">${escapeHtml(worksheetBadge(r.s.worksheet))}<br><span class="small muted">${escapeHtml(r.w.savedAt || '')}</span></td>
+      <td class="detail-val">${r.w.savedAt ? escapeHtml(item.f(r.w.d || {})) : '<span class="muted">還沒寫</span>'}</td>
+    </tr>`).join('');
+  return head + `<div class="table-wrap mt-2"><table class="data">
+    <thead><tr><th>姓名</th><th>班級</th><th>組別</th><th>狀態</th><th>${escapeHtml(item.label)}</th></tr></thead>
+    <tbody>${body}</tbody></table></div>`;
 }
 
 function renderTable(list) {
