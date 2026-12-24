@@ -335,10 +335,10 @@ table.data tr:hover td{background:#faf5ff}
       <div class="hint center mt-1">已經玩過的同學輸入同一個帳號，就會接著上次的進度。</div>
     </div>
     <div class="map-preview">
-      <div class="map-stop"><div class="num">學習單</div><div class="ico">📓</div><div class="name">星際探險日誌</div><div class="small muted">第1–4節紀錄，隨時可填</div></div>
       <div class="map-stop"><div class="num">第一關</div><div class="ico">🛡️</div><div class="name">數位防護罩</div><div class="small muted">看影片，學會 P 圖不惡作劇</div></div>
       <div class="map-stop"><div class="num">第二關</div><div class="ico">🪄</div><div class="name">中文詠唱術</div><div class="small muted">畫出圓形外星人並上傳</div></div>
       <div class="map-stop"><div class="num">第三關</div><div class="ico">🌀</div><div class="name">實體傳送門</div><div class="small muted">看影片，做成鑰匙圈</div></div>
+      <div class="map-stop"><div class="num">學習單</div><div class="ico">📓</div><div class="name">星際探險日誌</div><div class="small muted">第1–4節紀錄，隨時可填</div></div>
     </div>
   </section>
 
@@ -599,10 +599,10 @@ table.data tr:hover td{background:#faf5ff}
           <div class="detail-val" id="doneAlien">-</div>
         </div>
         <div class="row mt-3" style="justify-content:center">
-          <button class="btn btn-ghost" onclick="goToStep(0)">📓 看學習單</button>
           <button class="btn btn-ghost" onclick="goToStep(1)">🔁 回顧第一關</button>
           <button class="btn btn-ghost" onclick="goToStep(2)">🔁 回顧第二關</button>
           <button class="btn btn-ghost" onclick="goToStep(3)">🔁 回顧第三關</button>
+          <button class="btn btn-ghost" onclick="goToStep(0)">📓 寫學習單</button>
         </div>
       </div>
     </div>
@@ -696,8 +696,9 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.4';
+const APP_VERSION = 'v1.5';
 const CHANGELOG = [
+  { version: 'v1.5', date: '2026-12-24', desc: '「📓 學習單｜星際探險日誌」改排在關卡列最後面（三關與通關之後），登入頁預覽與通關頁按鈕順序一起調整；已存的學習單作答與進度不變。' },
   { version: 'v1.4', date: '2026-12-22', desc: '新增「📓 學習單｜星際探險日誌」：把星之航道紙本學習單任務1–4（類地／類木比較、追問 E度、外星人特徵、Canva 檢查、給別組回饋）搬到網站上，登入後隨時可填、可先存起來，不影響三關進度與 XP；教師主控台表格多一欄「學習單」，詳情可看完整作答。後端需更新 GAS（Students 新增 worksheet 欄、新增 saveWorksheet 動作）。' },
   { version: 'v1.3', date: '2026-12-01', desc: '「開啟列印網站」改為「上傳製作圖片檔案網站」並移到第二關（步驟四，作品觀察站改為步驟五）；網址換成 https://st887105.github.io/20261129/（試算表若仍是舊列印網址會自動改用新網址）；上傳確認改在第二關檢查；第三關任務說明與小測驗文字同步調整。' },
   { version: 'v1.2', date: '2026-10-09', desc: '第二關改版：橫幅固定寫「姓名@Gemini AI」；先選外星人的家鄉行星並描述特徵，才會生成專屬提示詞；加入 Gemini「建立圖像」操作指引；新增作品觀察站（是否符合想法、類地／類木行星判斷、行星特徵填充題）；小測驗改為「標示 @Gemini AI 代表 AI 生成」。第三關新增徽章製作影片與影片測驗（影片網址可在 Config 的 badgeVideoUrl 修改）。' },
@@ -711,11 +712,11 @@ const ACCOUNT_PATTERN = /^ptc[a-z0-9]+$/;
 const CONN_ERROR = '⚠️ 系統暫時無法連線，請確認網路後重新整理頁面。';
 
 const STAGES = [
-  { step: 0, ico: '📓', name: '學習單' },
   { step: 1, ico: '🛡️', name: '數位防護罩' },
   { step: 2, ico: '🪄', name: '中文詠唱術' },
   { step: 3, ico: '🌀', name: '實體傳送門' },
-  { step: 4, ico: '🏆', name: '通關' }
+  { step: 4, ico: '🏆', name: '通關' },
+  { step: 0, ico: '📓', name: '學習單' } // 星際探險日誌：排在最後，隨時可填，不卡關
 ];
 
 // 行星資料：type 決定類地／類木；scene 會寫進提示詞，讓 AI 畫出該行星的特徵
