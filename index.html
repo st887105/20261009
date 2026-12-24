@@ -216,6 +216,21 @@ table.data th{background:var(--space2);color:#fff;text-align:left;padding:10px;w
 table.data td{padding:9px 10px;border-top:1px solid var(--slate-100);vertical-align:top}
 table.data tr:hover td{background:#faf5ff}
 .nowrap{white-space:nowrap}
+body.wide main>.container{max-width:none;padding:0 20px}
+.table-wrap::-webkit-scrollbar{height:14px}
+.table-wrap::-webkit-scrollbar-thumb{background:#a78bfa;border-radius:8px;border:3px solid #fff}
+.table-wrap::-webkit-scrollbar-track{background:var(--slate-100)}
+table.data .stk{position:sticky;left:0;z-index:2;background:#fff;box-shadow:2px 0 0 var(--slate-200)}
+table.data th.stk{background:var(--space2);z-index:3}
+table.data tr:hover td.stk{background:#faf5ff}
+table.data td.txt{min-width:200px;max-width:320px;white-space:pre-wrap;word-break:break-word;font-size:.85rem}
+table.data td.ws-ans{min-width:320px}
+table.data td.ws-ans>div,table.data td.txt>div{min-width:280px}
+table.data td.txt>div{min-width:200px}
+.qz{display:inline-block;padding:1px 6px;border-radius:6px;background:var(--green-l);color:var(--green-d);font-weight:700;margin:1px 2px 1px 0}
+.qz.warn{background:var(--amber-l);color:var(--amber)}
+.qz.none{background:var(--slate-100);color:var(--slate-500)}
+.scroll-hint{font-size:.82rem;color:var(--slate-500);margin:6px 2px}
 .list-item{background:#fff;border:1px solid var(--slate-200);border-radius:14px;padding:14px 16px}
 .list-item + .list-item{margin-top:10px}
 .progress{height:10px;background:var(--slate-100);border-radius:999px;overflow:hidden;flex:1;min-width:120px}
@@ -698,8 +713,9 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.6';
+const APP_VERSION = 'v1.7';
 const CHANGELOG = [
+  { version: 'v1.7', date: '2026-12-24', desc: '教師主控台改用滿螢幕寬度；表格的姓名固定在左邊、可左右捲動，測驗 1~4 壓成一行，並加上外星人特徵、符合／不符合、行星特徵填充、資訊倫理心得等文字作答欄。' },
   { version: 'v1.6', date: '2026-12-24', desc: '學習單按完成後不會再被改回未完成。學習單自動暫存：打字時自動存在這台電腦，有改動時每 60 秒自動存上雲端，關分頁或切走時也會送出；重新開啟時若這台電腦有比雲端新的內容會自動找回。「先存起來」改名「存到雲端」。教師主控台新增「📓 學習單」檢視，可選項目（任務1成員／組成／行星環、任務2星球／追問／特徵、任務3、任務4）一次看全班答案；後端同步寫一人一列一題一欄的「學習單紀錄」工作表與「學習單存檔歷程」。' },
   { version: 'v1.5', date: '2026-12-24', desc: '「📓 學習單｜星際探險日誌」改排在關卡列最後面（三關與通關之後），登入頁預覽與通關頁按鈕順序一起調整；已存的學習單作答與進度不變。' },
   { version: 'v1.4', date: '2026-12-22', desc: '新增「📓 學習單｜星際探險日誌」：把星之航道紙本學習單任務1–4（類地／類木比較、追問 E度、外星人特徵、Canva 檢查、給別組回饋）搬到網站上，登入後隨時可填、可先存起來，不影響三關進度與 XP；教師主控台表格多一欄「學習單」，詳情可看完整作答。後端需更新 GAS（Students 新增 worksheet 欄、新增 saveWorksheet 動作）。' },
@@ -904,6 +920,7 @@ function setBusy(btn, busy, busyText) {
 
 function showView(name) {
   ['login', 'quest', 'teacher'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== name));
+  document.body.classList.toggle('wide', name === 'teacher'); // 教師主控台用滿螢幕寬度
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1862,36 +1879,53 @@ function renderWorksheets(list) {
     </div>`).join('') + '</div>';
   }
   const body = rows.map(r => `<tr>
-      <td class="nowrap bold">${escapeHtml(r.s.name)}</td>
+      <td class="nowrap bold stk">${escapeHtml(r.s.name)}</td>
       <td class="nowrap">${escapeHtml(r.s.className || '—')}</td>
       <td class="nowrap">${escapeHtml((r.w.d || {}).g || '—')}</td>
       <td class="nowrap">${escapeHtml(worksheetBadge(r.s.worksheet))}<br><span class="small muted">${escapeHtml(r.w.savedAt || '')}</span></td>
-      <td class="detail-val">${r.w.savedAt ? escapeHtml(item.f(r.w.d || {})) : '<span class="muted">還沒寫</span>'}</td>
+      <td class="detail-val ws-ans"><div>${r.w.savedAt ? escapeHtml(item.f(r.w.d || {})) : '<span class="muted">還沒寫</span>'}</div></td>
     </tr>`).join('');
   return head + `<div class="table-wrap mt-2"><table class="data">
-    <thead><tr><th>姓名</th><th>班級</th><th>組別</th><th>狀態</th><th>${escapeHtml(item.label)}</th></tr></thead>
+    <thead><tr><th class="stk">姓名</th><th>班級</th><th>組別</th><th>狀態</th><th>${escapeHtml(item.label)}</th></tr></thead>
     <tbody>${body}</tbody></table></div>`;
 }
 
+function fmtQuizChips(s) {
+  return [1, 2, 3, 4].map(i => {
+    const q = parseQuiz(s['q' + i]);
+    if (!q.passed) return `<span class="qz none" title="測驗${i} 還沒作答">${i}·—</span>`;
+    return `<span class="qz${q.wrong ? ' warn' : ''}" title="測驗${i}：${escapeHtml(fmtQuiz(s['q' + i]))}">${i}·${escapeHtml(q.answer)}${q.wrong ? ' 錯' + q.wrong : ' ✓'}</span>`;
+  }).join('');
+}
+function fmtPlanetLine(s) {
+  if (!s.planet) return '—';
+  const t = parseQuiz(s.planetType);
+  return s.planet + (t.passed ? '｜' + t.answer.replace('行星', '') : '');
+}
 function renderTable(list) {
+  const cell = (v) => escapeHtml(v === undefined || v === null || v === '' ? '—' : String(v));
   const rows = list.map(s => `
     <tr>
+      <td class="nowrap bold stk">${escapeHtml(s.name)}</td>
       <td class="nowrap mono">${escapeHtml(s.account)}</td>
-      <td class="nowrap bold">${escapeHtml(s.name)}</td>
       <td class="nowrap">${escapeHtml(s.className || '—')}</td>
-      <td class="nowrap">${s.isCompleted ? '<span class="tag tag-green">🏆 已完賽</span>' : '<span class="tag tag-amber">' + escapeHtml(stepLabel(s)) + '</span>'}</td>
-      <td class="nowrap bold">${s.xp || 0}</td>
-      <td class="nowrap">${escapeHtml(s.planet || '—')}${s.planet ? '<br><span class="small muted">' + escapeHtml(fmtQuiz(s.planetType)) + '</span>' : ''}</td>
-      <td class="nowrap">${escapeHtml(s.matchIdea || '—')}</td>
-      <td class="nowrap small">${[1, 2, 3, 4].map(i => escapeHtml(fmtQuiz(s['q' + i]))).join('<br>')}</td>
+      <td class="nowrap">${s.isCompleted ? '<span class="tag tag-green">🏆 已完賽</span>' : '<span class="tag tag-amber">' + escapeHtml(stepLabel(s)) + '</span>'}<br><span class="small bold">⭐ ${s.xp || 0}</span></td>
+      <td class="nowrap">${fmtQuizChips(s)}</td>
       <td class="nowrap">${escapeHtml(fmtChecklist(s.checklist))}</td>
       <td class="nowrap">${escapeHtml(fmtUpload(s.uploadConfirmed))}</td>
-      <td class="nowrap">${escapeHtml(worksheetBadge(s.worksheet))}</td>
+      <td class="nowrap">${escapeHtml(fmtPlanetLine(s))}</td>
+      <td class="nowrap">${cell(s.matchIdea)}</td>
+      <td class="nowrap"><a href="#" onclick="openDetail('${escapeHtml(s.account)}');return false">${escapeHtml(worksheetBadge(s.worksheet))}</a></td>
+      <td class="txt"><div>${cell(s.alienDesc)}</div></td>
+      <td class="txt"><div>${cell(s.matchReason)}</div></td>
+      <td class="txt"><div>${escapeHtml(fmtEvidence(s.planetEvidence))}</div></td>
+      <td class="txt"><div>${cell(s.reflection)}</div></td>
       <td class="nowrap small muted">${escapeHtml(s.updatedAt || '')}</td>
       <td><button class="btn btn-ghost btn-sm" onclick="openDetail('${escapeHtml(s.account)}')">詳情</button></td>
     </tr>`).join('');
-  return `<div class="table-wrap"><table class="data">
-    <thead><tr><th>帳號</th><th>姓名</th><th>班級</th><th>進度</th><th>XP</th><th>行星／類型</th><th>符合想法</th><th>測驗 1~4</th><th>圓形檢核</th><th>上傳</th><th>學習單</th><th>更新時間</th><th></th></tr></thead>
+  return `<div class="scroll-hint">↔ 表格可以左右捲動看完整紀錄，姓名固定在左邊；學習單完整內容按「學習單」欄或「📓 學習單」檢視。</div>
+    <div class="table-wrap"><table class="data">
+    <thead><tr><th class="stk">姓名</th><th>帳號</th><th>班級</th><th>進度／XP</th><th>測驗 1~4</th><th>圓形檢核</th><th>上傳</th><th>行星｜類型</th><th>符合想法</th><th>學習單</th><th>外星人特徵</th><th>符合／不符合的地方</th><th>行星特徵填充</th><th>資訊倫理心得</th><th>更新時間</th><th></th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
