@@ -225,6 +225,8 @@ table.data th.stk{background:var(--space2);z-index:3}
 table.data tr:hover td.stk{background:#faf5ff}
 table.data td.txt{min-width:200px;max-width:320px;white-space:pre-wrap;word-break:break-word;font-size:.85rem}
 table.data td.ws-ans{min-width:320px}
+table.data td.ws-ans>div,table.data td.txt>div{min-width:280px}
+table.data td.txt>div{min-width:200px}
 .qz{display:inline-block;padding:1px 6px;border-radius:6px;background:var(--green-l);color:var(--green-d);font-weight:700;margin:1px 2px 1px 0}
 .qz.warn{background:var(--amber-l);color:var(--amber)}
 .qz.none{background:var(--slate-100);color:var(--slate-500)}
@@ -1881,7 +1883,7 @@ function renderWorksheets(list) {
       <td class="nowrap">${escapeHtml(r.s.className || '—')}</td>
       <td class="nowrap">${escapeHtml((r.w.d || {}).g || '—')}</td>
       <td class="nowrap">${escapeHtml(worksheetBadge(r.s.worksheet))}<br><span class="small muted">${escapeHtml(r.w.savedAt || '')}</span></td>
-      <td class="detail-val ws-ans">${r.w.savedAt ? escapeHtml(item.f(r.w.d || {})) : '<span class="muted">還沒寫</span>'}</td>
+      <td class="detail-val ws-ans"><div>${r.w.savedAt ? escapeHtml(item.f(r.w.d || {})) : '<span class="muted">還沒寫</span>'}</div></td>
     </tr>`).join('');
   return head + `<div class="table-wrap mt-2"><table class="data">
     <thead><tr><th class="stk">姓名</th><th>班級</th><th>組別</th><th>狀態</th><th>${escapeHtml(item.label)}</th></tr></thead>
@@ -1914,10 +1916,10 @@ function renderTable(list) {
       <td class="nowrap">${escapeHtml(fmtPlanetLine(s))}</td>
       <td class="nowrap">${cell(s.matchIdea)}</td>
       <td class="nowrap"><a href="#" onclick="openDetail('${escapeHtml(s.account)}');return false">${escapeHtml(worksheetBadge(s.worksheet))}</a></td>
-      <td class="txt">${cell(s.alienDesc)}</td>
-      <td class="txt">${cell(s.matchReason)}</td>
-      <td class="txt">${escapeHtml(fmtEvidence(s.planetEvidence))}</td>
-      <td class="txt">${cell(s.reflection)}</td>
+      <td class="txt"><div>${cell(s.alienDesc)}</div></td>
+      <td class="txt"><div>${cell(s.matchReason)}</div></td>
+      <td class="txt"><div>${escapeHtml(fmtEvidence(s.planetEvidence))}</div></td>
+      <td class="txt"><div>${cell(s.reflection)}</div></td>
       <td class="nowrap small muted">${escapeHtml(s.updatedAt || '')}</td>
       <td><button class="btn btn-ghost btn-sm" onclick="openDetail('${escapeHtml(s.account)}')">詳情</button></td>
     </tr>`).join('');
