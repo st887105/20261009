@@ -353,7 +353,7 @@ table.data td.txt>div{min-width:200px}
       <div class="map-stop"><div class="num">第一關</div><div class="ico">🛡️</div><div class="name">數位防護罩</div><div class="small muted">看影片，學會 P 圖不惡作劇</div></div>
       <div class="map-stop"><div class="num">第二關</div><div class="ico">🪄</div><div class="name">中文詠唱術</div><div class="small muted">畫出圓形外星人並上傳</div></div>
       <div class="map-stop"><div class="num">第三關</div><div class="ico">🌀</div><div class="name">實體傳送門</div><div class="small muted">看影片，做成鑰匙圈</div></div>
-      <div class="map-stop"><div class="num">學習單</div><div class="ico">📓</div><div class="name">星際探險日誌</div><div class="small muted">第1–4節紀錄，隨時可填</div></div>
+      <div class="map-stop"><div class="num">學習單</div><div class="ico">📓</div><div class="name">星際探險日誌</div><div class="small muted">第1–4節紀錄，寫完才通關</div></div>
     </div>
   </section>
 
@@ -376,7 +376,7 @@ table.data td.txt>div{min-width:200px}
     <div id="stage-0" class="quest-stage hidden">
       <div class="card">
         <div class="stage-head"><span class="stage-num">學習單</span><span class="stage-title">📓 星際探險日誌</span></div>
-        <div class="stage-goal">任務：把第 1～4 節的探險紀錄寫在這裡。打字時會自動暫存在這台電腦，每分鐘也會自動存上雲端；想馬上存可以按「存到雲端」。全部寫完再按「完成學習單」。</div>
+        <div class="stage-goal">任務：把第 1～4 節的探險紀錄寫在這裡。打字時會自動暫存在這台電腦，每分鐘也會自動存上雲端；想馬上存可以按「存到雲端」。全部寫完再按「完成學習單」，三關也都過了就通關🏆。</div>
         <div class="grid-2 mt-2">
           <div>
             <label class="label" for="wsGroup">我的組別</label>
@@ -598,7 +598,7 @@ table.data td.txt>div{min-width:200px}
         <div class="card-title">❓ 小測驗</div>
         <div class="mt-2" id="quiz-4"></div>
       </div>
-      <button class="btn btn-primary btn-block mt-3" id="btnStage3" onclick="completeStage(3)">🏆 完成任務，領取勳章！</button>
+      <button class="btn btn-primary btn-block mt-3" id="btnStage3" onclick="completeStage(3)">✅ 完成第三關，前往學習單</button>
     </div>
 
     <!-- 通關 -->
@@ -713,8 +713,9 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.7';
+const APP_VERSION = 'v1.8';
 const CHANGELOG = [
+  { version: 'v1.8', date: '2026-12-28', desc: '關卡順序改成 第三關 → 學習單 → 通關：三關都過、而且按了「完成學習單」才算通關；學習單沒完成時通關頁鎖住並提醒。已通關但學習單沒寫完的同學，作答與 XP 都保留，回學習單按完成就通關。教師主控台的「已完賽」也改用同一個條件。' },
   { version: 'v1.7', date: '2026-12-24', desc: '教師主控台改用滿螢幕寬度；表格的姓名固定在左邊、可左右捲動，測驗 1~4 壓成一行，並加上外星人特徵、符合／不符合、行星特徵填充、資訊倫理心得等文字作答欄。' },
   { version: 'v1.6', date: '2026-12-24', desc: '學習單按完成後不會再被改回未完成。學習單自動暫存：打字時自動存在這台電腦，有改動時每 60 秒自動存上雲端，關分頁或切走時也會送出；重新開啟時若這台電腦有比雲端新的內容會自動找回。「先存起來」改名「存到雲端」。教師主控台新增「📓 學習單」檢視，可選項目（任務1成員／組成／行星環、任務2星球／追問／特徵、任務3、任務4）一次看全班答案；後端同步寫一人一列一題一欄的「學習單紀錄」工作表與「學習單存檔歷程」。' },
   { version: 'v1.5', date: '2026-12-24', desc: '「📓 學習單｜星際探險日誌」改排在關卡列最後面（三關與通關之後），登入頁預覽與通關頁按鈕順序一起調整；已存的學習單作答與進度不變。' },
@@ -734,8 +735,8 @@ const STAGES = [
   { step: 1, ico: '🛡️', name: '數位防護罩' },
   { step: 2, ico: '🪄', name: '中文詠唱術' },
   { step: 3, ico: '🌀', name: '實體傳送門' },
-  { step: 4, ico: '🏆', name: '通關' },
-  { step: 0, ico: '📓', name: '學習單' } // 星際探險日誌：排在最後，隨時可填，不卡關
+  { step: 0, ico: '📓', name: '學習單' }, // 星際探險日誌：第三關之後、通關之前；隨時可填
+  { step: 4, ico: '🏆', name: '通關' }      // v1.8：三關都過＋學習單完成，才算通關
 ];
 
 // 行星資料：type 決定類地／類木；scene 會寫進提示詞，讓 AI 畫出該行星的特徵
@@ -989,7 +990,7 @@ function doLogin() {
     restoreFromStudent(currentStudent);
     showView('quest');
     showToast(res.isNew ? '🚀 歡迎新太空人！' : '👋 歡迎回來，接著上次的進度！', 'success');
-    goToStep(Math.min(maxStepReached, 4));
+    goToStep(maxStepReached > TOTAL_STEPS && !wsState.done ? 0 : Math.min(maxStepReached, 4));
   });
 }
 
@@ -1067,16 +1068,25 @@ function renderStageMap() {
       const m0 = (wsState.done && viewingStep !== 0) ? '✅ ' : '';
       return `<button class="${cls}" onclick="goToStep(0)"><span class="p-ico">${s.ico}</span>${m0}${s.name}</button>`;
     }
+    if (s.step === 4) { // 通關：三關都過＋學習單完成
+      if (viewingStep === 4) cls += ' active';
+      else if (questDone()) cls += ' done';
+      else cls += ' locked';
+      return `<button class="${cls}" onclick="goToStep(4)"><span class="p-ico">${s.ico}</span>${s.name}</button>`;
+    }
     if (s.step === viewingStep) cls += ' active';
-    else if (s.step < maxStepReached || (s.step === 4 && maxStepReached === 4)) cls += ' done';
+    else if (s.step < maxStepReached) cls += ' done';
     else if (s.step > maxStepReached) cls += ' locked';
     const mark = (s.step < maxStepReached && s.step !== viewingStep) ? '✅ ' : '';
     return `<button class="${cls}" onclick="goToStep(${s.step})"><span class="p-ico">${s.ico}</span>${mark}${s.name}</button>`;
   }).join('');
 }
 
+// 通關條件（v1.8）：三關都過（step 4）且學習單按過「完成學習單」
+function questDone() { return maxStepReached > TOTAL_STEPS && !!wsState.done; }
 function goToStep(n) {
   if (n > maxStepReached) { showToast('🔒 要先完成前面的關卡喔！', 'error'); return; }
+  if (n === 4 && !wsState.done) { showToast('📓 先完成學習單，按「完成學習單」才能通關喔！', 'error'); n = 0; }
   viewingStep = n;
   document.querySelectorAll('.quest-stage').forEach(el => el.classList.add('hidden'));
   $('stage-' + n).classList.remove('hidden');
@@ -1395,7 +1405,7 @@ async function saveStepAndGo(nextStep, btn) {
     account: currentStudent.account,
     step: maxStepReached,
     xp: xp,
-    isCompleted: maxStepReached > TOTAL_STEPS,
+    isCompleted: maxStepReached > TOTAL_STEPS && !!wsState.done,
     ...collectCurrentFields()
   };
   setBusy(btn, true, '傳送中…');
@@ -1408,7 +1418,8 @@ async function saveStepAndGo(nextStep, btn) {
     maxStepReached = Math.max(maxStepReached, Number(currentStudent.step) || 1);
     const gained = (currentStudent.xp || 0) - prevXp;
     if (gained > 0) showToast('⭐ 獲得 ' + gained + ' XP！', 'success');
-    goToStep(nextStep);
+    if (nextStep > TOTAL_STEPS && !wsState.done) { goToStep(0); showToast('📓 三關都過了！最後完成學習單，就能通關', 'success'); }
+    else goToStep(nextStep);
   } catch (err) {
     maxStepReached = prevMax;
     if (/連線/.test(err.message)) showConnectionError();
@@ -1599,6 +1610,7 @@ async function saveWorksheet(finish, auto) {
     renderWsStatus();
     renderStageMap();
     if (!auto) showToast(finish ? '📓 學習單完成，已存到老師那裡！' : '💾 已存到雲端', 'success');
+    if (finish && maxStepReached > TOTAL_STEPS) markCompleted(); // 三關已過：學習單完成即通關
   } catch (err) {
     wsLastCloudSave = Date.now(); // 失敗也等下一輪再試，避免一直重送
     if (auto) { $('wsStatus').textContent = '⚠️ 自動存雲端沒成功，內容已暫存在這台電腦，稍後會再試'; }
@@ -1609,6 +1621,18 @@ async function saveWorksheet(finish, auto) {
     saving = false;
   }
 }
+// 學習單完成且三關已過 → 把後端 isCompleted 補成 true，並進入通關頁
+async function markCompleted() {
+  goToStep(4);
+  if (currentStudent.isCompleted) return;
+  try {
+    const res = await callGAS_POST({ action: 'saveProgress', account: currentStudent.account, step: maxStepReached,
+      xp: Math.max(currentStudent.xp || 0, XP_TABLE[maxStepReached] || 0), isCompleted: true, ...collectCurrentFields() });
+    if (res.success) currentStudent = res.data;
+  } catch (e) { console.error(e); }
+}
+// 教師端：通關＝三關都過＋學習單完成（舊資料的 isCompleted 不再單獨算數）
+function isDone(s) { return (Number(s.step) > TOTAL_STEPS || s.isCompleted === true || s.isCompleted === 'TRUE') && parseWorksheet(s.worksheet).done; }
 // 教師端顯示
 function worksheetBadge(v) {
   const w = parseWorksheet(v);
@@ -1808,17 +1832,18 @@ function setTeacherView(mode) {
 }
 
 function stepLabel(s) {
-  if (s.isCompleted || s.step > TOTAL_STEPS) return '🏆 已完賽';
+  if (isDone(s)) return '🏆 已完賽';
+  if (s.isCompleted || s.step > TOTAL_STEPS) return '📓 三關已過，學習單未完成';
   const passed = Math.min(Math.max((s.step || 1) - 1, 0), TOTAL_STEPS);
   return '第 ' + Math.min(s.step || 1, TOTAL_STEPS) + ' 關（已過 ' + passed + '/' + TOTAL_STEPS + '）';
 }
-function progressPct(s) {
-  const passed = Math.min(Math.max((s.step || 1) - 1, 0), TOTAL_STEPS);
-  return Math.round(passed / TOTAL_STEPS * 100);
+function progressPct(s) { // 三關＋學習單，共 4 份
+  const passed = Math.min(Math.max((s.step || 1) - 1, 0), TOTAL_STEPS) + (parseWorksheet(s.worksheet).done ? 1 : 0);
+  return Math.round(passed / (TOTAL_STEPS + 1) * 100);
 }
 
 function renderStats(list) {
-  const done = list.filter(s => s.isCompleted).length;
+  const done = list.filter(isDone).length;
   const avg = list.length ? Math.round(list.reduce((t, s) => t + (s.xp || 0), 0) / list.length) : 0;
   const stats = [
     { box: 'stat st-purple', num: list.length, lbl: '👥 學員人數' },
@@ -1909,7 +1934,7 @@ function renderTable(list) {
       <td class="nowrap bold stk">${escapeHtml(s.name)}</td>
       <td class="nowrap mono">${escapeHtml(s.account)}</td>
       <td class="nowrap">${escapeHtml(s.className || '—')}</td>
-      <td class="nowrap">${s.isCompleted ? '<span class="tag tag-green">🏆 已完賽</span>' : '<span class="tag tag-amber">' + escapeHtml(stepLabel(s)) + '</span>'}<br><span class="small bold">⭐ ${s.xp || 0}</span></td>
+      <td class="nowrap">${isDone(s) ? '<span class="tag tag-green">🏆 已完賽</span>' : '<span class="tag tag-amber">' + escapeHtml(stepLabel(s)) + '</span>'}<br><span class="small bold">⭐ ${s.xp || 0}</span></td>
       <td class="nowrap">${fmtQuizChips(s)}</td>
       <td class="nowrap">${escapeHtml(fmtChecklist(s.checklist))}</td>
       <td class="nowrap">${escapeHtml(fmtUpload(s.uploadConfirmed))}</td>
@@ -1958,7 +1983,7 @@ function renderCards(list) {
       <div class="row">
         <span class="s-card-name">👽 ${escapeHtml(s.name)}</span>
         <div class="spacer"></div>
-        ${s.isCompleted ? '<span class="tag tag-green">🏆</span>' : '<span class="tag tag-amber">' + Math.min(s.step || 1, TOTAL_STEPS) + '/' + TOTAL_STEPS + '</span>'}
+        ${isDone(s) ? '<span class="tag tag-green">🏆</span>' : '<span class="tag tag-amber">' + (Number(s.step) > TOTAL_STEPS ? '📓' : Math.min(s.step || 1, TOTAL_STEPS) + '/' + TOTAL_STEPS) + '</span>'}
       </div>
       <div class="small muted">${escapeHtml(s.className || '')} ${escapeHtml(s.account)}</div>
       ${fields.map(f => `<div><div class="detail-label">${f.icon} ${escapeHtml(f.label)}</div><div class="${focus ? 'big-text detail-val' : 'clamp-4'} ${f.mono ? 'mono' : ''}">${escapeHtml(fieldText(s, f))}</div></div>`).join('')}
@@ -1970,7 +1995,7 @@ function openDetail(account) {
   if (!s) return;
   $('detailTitle').textContent = '👽 ' + s.name + '（' + s.account + '）';
   $('detailBody').innerHTML = `
-    <div class="row"><span class="tag tag-slate">${escapeHtml(s.className || '未填班級')}</span><span class="tag ${s.isCompleted ? 'tag-green' : 'tag-amber'}">${escapeHtml(stepLabel(s))}</span><span class="xp-chip">⭐ ${s.xp || 0} XP</span></div>
+    <div class="row"><span class="tag tag-slate">${escapeHtml(s.className || '未填班級')}</span><span class="tag ${isDone(s) ? 'tag-green' : 'tag-amber'}">${escapeHtml(stepLabel(s))}</span><span class="xp-chip">⭐ ${s.xp || 0} XP</span></div>
     ${ANSWER_FIELDS.map(f => `<div class="detail-block"><div class="detail-label">${f.icon} ${escapeHtml(f.label)}</div><div class="detail-val ${f.mono ? 'mono' : ''}">${escapeHtml(fieldText(s, f))}</div></div>`).join('')}
     <div class="small muted mt-2">建立：${escapeHtml(s.createdAt || '')}｜更新：${escapeHtml(s.updatedAt || '')}</div>`;
   openModal('detailModal');
