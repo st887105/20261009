@@ -253,6 +253,7 @@ table.data td.txt>div{min-width:200px}
 .ck-src{margin-top:6px;font-weight:700;font-size:.92rem}.ck-src.hand{color:#15803d}.ck-src.rule{color:#475569}
 .ck-more{margin-top:8px;border-top:1px dashed var(--slate-300);padding-top:6px;color:var(--slate-600)}
 .ck-more summary{cursor:pointer;min-height:32px;font-weight:700}
+.ck-time{width:100%;font-weight:700;font-size:.92rem;color:var(--slate-600)}
 .ck-stale{margin-top:6px;color:#92400e;font-weight:700}
 .ck-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ck-mini{border:1px solid var(--slate-300);background:#fff;border-radius:10px;padding:6px 12px;min-height:40px;font-weight:700}
@@ -317,6 +318,7 @@ table.data td.txt>div{min-width:200px}
   .ck-name{position:sticky;top:0;z-index:1;border-radius:0;padding:8px 12px}
   .ck-who{width:auto}
   .ck-name .btn{margin-left:auto}
+  .ck-time{width:auto}
 }
 @media (max-width:480px){
   .card-grid{grid-template-columns:1fr}
@@ -737,7 +739,7 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v2.0';
+const APP_VERSION = 'v2.1';
 
 const TOTAL_STEPS = 3;
 const XP_TABLE = { 1: 0, 2: 50, 3: 100, 4: 200 };
@@ -1922,6 +1924,12 @@ function timeKey(t) { // 「2026-12-30 9:08」和「2026-12-30 09:08」視為同
   const m = String(t || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})\D+(\d{1,2}):(\d{2})/);
   return m ? m.slice(1).map(x => x.padStart(2, '0')).join('') : '';
 }
+function shortTime(t) { // 今天的只寫時間，其他加上月/日
+  const k = timeKey(t), n = new Date(), p = x => String(x).padStart(2, '0');
+  if (!k) return '';
+  const hm = k.slice(8, 10) + ':' + k.slice(10, 12);
+  return k.slice(0, 8) === '' + n.getFullYear() + p(n.getMonth() + 1) + p(n.getDate()) ? '今天 ' + hm : Number(k.slice(4, 6)) + '/' + Number(k.slice(6, 8)) + ' ' + hm;
+}
 function wsMissing(d) { // 還缺哪些格子
   const t1 = d.t1 || {}, t2 = d.t2 || {}, t3 = d.t3 || {}, out = [];
   if (!d.g) out.push('組別');
@@ -2133,7 +2141,7 @@ function chkBody(c) {
   }
   return (c.stale ? `<div class="ck-stale">✏️ 檢查後改過（${escapeHtml(c.savedAt || c.s.updatedAt || '')}），已依新內容重新檢查</div>` : '')
     + (r.points.length ? src('rule', '⚙️ 規則檢查') + chkUl(r.points) + chkTodo(r.todo) : (c.savedAt ? src('rule', '⚙️ 規則沒抓到問題，寫得好不好請老師看') : ''))
-    + (h ? `<details class="ck-more"><summary>上次${h.by.replace(/^\S+ /, '')}（依 ${escapeHtml(h.basis || h.checkedAt || '之前')} 的內容）</summary><div>${escapeHtml(h.cats.join('、'))}</div>${chkUl(h.points)}${chkTodo(h.todo)}</details>` : '');
+    + (h ? `<details class="ck-more"><summary>上次 ${h.by.replace(/^\S+ /, '')}（依 ${escapeHtml(h.basis || h.checkedAt || '之前')} 的內容）</summary><div>${escapeHtml(h.cats.join('、'))}</div>${chkUl(h.points)}${chkTodo(h.todo)}</details>` : '');
 }
 function setChkFilter(k) { chkFilter = (chkFilter === k) ? '' : k; renderStudents(); }
 function recheck() { loadStudents(true); }
@@ -2172,19 +2180,20 @@ function renderCheck(list) {
   if (!pick) chkFilter = '';
   const chip = (k, ico, cls, n) => `<button class="ck-chip ${cls}${chkFilter === k ? ' on' : ''}" onclick="setChkFilter('${escapeHtml(k)}')">${ico} ${escapeHtml(k || '全部')} <b>${n}</b></button>`;
   const chips = chip('', '📋', 'ck-slate', all.length) + special.filter(g => g.m === CHK_EDITED).concat(groups, special.filter(g => g.m !== CHK_EDITED)).map(g => chip(g.m.key, g.m.ico, g.m.cls, g.items.length)).join('');
-  const byClass = (a, b) => String(a.s.className).localeCompare(String(b.s.className)) || String(a.s.account).localeCompare(String(b.s.account));
+  const byNew = (a, b) => timeKey(b.savedAt).localeCompare(timeKey(a.savedAt)) || String(a.s.className).localeCompare(String(b.s.className)) || String(a.s.account).localeCompare(String(b.s.account)); // 最新存的在最上面
   const card = c => `
     <article class="ck-card ${chkCat(c.cats[0]).cls}">
-      <div class="ck-name"><span class="ck-who">${escapeHtml(c.s.name)}</span><span class="tag tag-slate">${escapeHtml(c.s.className || '—')}</span><button class="btn btn-ghost btn-sm" onclick="openDetail('${escapeHtml(c.s.account)}')">看作答</button></div>
+      <div class="ck-name"><span class="ck-who">${escapeHtml(c.s.name)}</span><span class="tag tag-slate">${escapeHtml(c.s.className || '—')}</span><button class="btn btn-ghost btn-sm" onclick="openDetail('${escapeHtml(c.s.account)}')">看作答</button>${c.savedAt ? `<span class="ck-time">🕒 ${escapeHtml(shortTime(c.savedAt))}</span>` : ''}</div>
       <div class="ck-main"><div>${chkTags(c)}</div>${chkBody(c)}</div>
     </article>`;
   const full = c => c.has || !!c.savedAt; // 只有姓名的（還沒開始寫）排成一行
   return `<div class="ck-bar"><button class="btn btn-purple" id="btnRecheck" onclick="recheck()">🔄 重新檢查</button><span class="small muted">${chkLoadedAt ? '檢查時間 ' + escapeHtml(chkLoadedAt) + '。' : ''}學生改完按一下，就用最新內容重新檢查。</span></div>` + chkReqLine()
-    + `<div class="ck-chips">${chips}</div>` + (pick ? [pick] : groups).map(g => `
-    <h3 class="ck-h">${g.m.ico} ${escapeHtml(g.m.key)}（${g.items.length} 人）</h3>`
-    + (g.items.some(full) ? '<div class="ck-grid">' + g.items.slice().sort(byClass).filter(full).map(card).join('') + '</div>' : '')
-    + (g.items.some(c => !full(c)) ? '<div class="ck-names">' + g.items.slice().sort(byClass).filter(c => !full(c)).map(c => `<button class="ck-mini" onclick="openDetail('${escapeHtml(c.s.account)}')">${escapeHtml(c.s.className || '')} ${escapeHtml(c.s.name)}</button>`).join('') + '</div>' : '')
-  ).join('');
+    + `<div class="ck-chips">${chips}</div>` + (() => {
+      const items = (pick ? pick.items : all).slice().sort(byNew), cards = items.filter(full), names = items.filter(c => !full(c));
+      return `<h3 class="ck-h">${pick ? pick.m.ico + ' ' + escapeHtml(pick.m.key) : '📋 全部'}（${items.length} 人）<span class="small muted">最新存的在最上面</span></h3>`
+        + (cards.length ? '<div class="ck-grid">' + cards.map(card).join('') + '</div>' : '')
+        + (names.length ? '<h3 class="ck-h">⚪ 還沒開始寫（' + names.length + ' 人）</h3><div class="ck-names">' + names.map(c => `<button class="ck-mini" onclick="openDetail('${escapeHtml(c.s.account)}')">${escapeHtml(c.s.className || '')} ${escapeHtml(c.s.name)}</button>`).join('') + '</div>' : '');
+    })();
 }
 
 // 學習單檢視：選一個項目，一次看全班的答案
@@ -2203,9 +2212,9 @@ function v_(x) { return (x === undefined || x === null || x === '') ? '（空白
 function renderWorksheets(list) {
   const item = WS_ITEMS.find(it => it.key === $('fWsItem').value) || WS_ITEMS[0];
   const rows = list.map(s => ({ s: s, w: parseWorksheet(s.worksheet) }))
-    .sort((a, b) => String(a.s.className).localeCompare(String(b.s.className)) || String((a.w.d || {}).g || 'zz').localeCompare(String((b.w.d || {}).g || 'zz'), 'zh-Hant', { numeric: true }));
+    .sort((a, b) => timeKey(b.w.savedAt).localeCompare(timeKey(a.w.savedAt)) || String(a.s.className).localeCompare(String(b.s.className))); // 最新存的在最上面
   const done = rows.filter(r => r.w.done).length, doing = rows.filter(r => !r.w.done && r.w.savedAt).length;
-  const head = `<div class="small muted">📓 已完成 ${done} 人｜暫存中 ${doing} 人｜還沒寫 ${rows.length - done - doing} 人（右上可選項目；試算表「學習單紀錄」工作表也有一人一列的版本）</div>`;
+  const head = `<div class="small muted">📓 已完成 ${done} 人｜暫存中 ${doing} 人｜還沒寫 ${rows.length - done - doing} 人，最新存的在最上面（右上可選項目；試算表「學習單紀錄」工作表也有一人一列的版本）</div>`;
   if (item.key === 'all') {
     return head + '<div class="card-grid mt-2">' + rows.map(r => `
     <div class="s-card" onclick="openDetail('${escapeHtml(r.s.account)}')">
