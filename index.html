@@ -739,7 +739,7 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v2.1';
+const APP_VERSION = 'v2.2';
 
 const TOTAL_STEPS = 3;
 const XP_TABLE = { 1: 0, 2: 50, 3: 100, 4: 200 };
@@ -2145,14 +2145,14 @@ function chkBody(c) {
 }
 function setChkFilter(k) { chkFilter = (chkFilter === k) ? '' : k; renderStudents(); }
 function recheck() { loadStudents(true); }
-function chkReqLine() { // 請 Claude 細看：只在試算表「檢查申請」記一筆，看完後重點會寫回「學習單檢查」
+function chkReqLine() { // 請 Claude 細看：只在試算表「檢查申請」記一筆，不會自動開始；老師到頻道說一聲，看完後重點會寫回「學習單檢查」
   const q = chkRequest;
   if (!q) return '';
   const cls = $('fClass').value, wait = q.waiting || [], last = q.last;
   const cover = wait.some(w => !w.className || w.className === cls);
   const nm = c => c ? c + ' 班' : '全部班級';
   return `<div class="ck-bar"><button class="btn btn-ghost" id="btnAskClaude" onclick="askClaude()"${cover ? ' disabled' : ''}>🤖 請 Claude 細看${cls ? ' ' + escapeHtml(cls) + ' 班' : ''}</button><span class="small muted">`
-    + (wait.length ? wait.map(w => '⏳ ' + escapeHtml(w.at) + ' 已送出（' + escapeHtml(nm(w.className)) + '），等 Claude 看完').join('<br>') : '理由通不通順、是不是自己寫的，可以請 Claude 再看一次。')
+    + (wait.length ? wait.map(w => '⏳ ' + escapeHtml(w.at) + ' 已記下（' + escapeHtml(nm(w.className)) + '）').join('<br>') + '<br><b>接著到 Claude 的「資訊課規劃」頻道說「檢查學習單」，Claude 才會開始看。</b>看完後回來按「重新檢查」。' : '理由通不通順、是不是自己寫的，可以請 Claude 再看一次。按下後，到 Claude 的「資訊課規劃」頻道說「檢查學習單」。')
     + (last ? `<br>✅ Claude 上次看完：${escapeHtml(last.at)}（${escapeHtml(nm(last.className))}${last.note ? '，' + escapeHtml(last.note) : ''}）` : '') + '</span></div>';
 }
 async function askClaude() {
@@ -2163,7 +2163,7 @@ async function askClaude() {
     if (!res.success) throw new Error(res.message || '送出失敗');
     chkRequest = res.checkRequest || chkRequest;
     renderStudents();
-    showToast('🤖 已送出，Claude 看完後重點會更新', 'success');
+    showToast('🤖 已記下，請到 Claude 的「資訊課規劃」頻道說「檢查學習單」', 'success');
   } catch (err) {
     setBusy(btn, false);
     if (/連線/.test(err.message)) showConnectionError(); else showToast(err.message, 'error');
