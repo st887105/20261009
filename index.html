@@ -249,7 +249,10 @@ table.data td.txt>div{min-width:200px}
 .ck-points li{margin:2px 0}
 .ck-todo{margin-top:8px;background:var(--amber-l);border-radius:10px;padding:6px 12px}
 .ck-todo b{color:#92400e;margin-right:8px}
-.ck-live{margin-top:6px;color:var(--slate-600);font-size:.92rem}
+.ck-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.ck-src{margin-top:6px;font-weight:700;font-size:.92rem}.ck-src.hand{color:#15803d}.ck-src.rule{color:#475569}
+.ck-more{margin-top:8px;border-top:1px dashed var(--slate-300);padding-top:6px;color:var(--slate-600)}
+.ck-more summary{cursor:pointer;min-height:32px;font-weight:700}
 .ck-stale{margin-top:6px;color:#92400e;font-weight:700}
 .ck-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ck-mini{border:1px solid var(--slate-300);background:#fff;border-radius:10px;padding:6px 12px;min-height:40px;font-weight:700}
@@ -734,7 +737,7 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.9';
+const APP_VERSION = 'v2.0';
 
 const TOTAL_STEPS = 3;
 const XP_TABLE = { 1: 0, 2: 50, 3: 100, 4: 200 };
@@ -844,6 +847,8 @@ let allStudents = [];
 let teacherViewMode = 'chk';
 let wsReviews = {};      // 學習單檢查重點：帳號 → 試算表「學習單檢查」的一列
 let chkFilter = '';
+let chkRequest = null; // 請 Claude 細看的申請狀態（後端 checkRequest）
+let chkLoadedAt = ''; // 這次讀到資料的時間
 
 /* =====================================================================
    通訊（智慧路由）
@@ -1749,6 +1754,7 @@ function teacherLogout() {
   teacherPwd = '';
   allStudents = [];
   wsReviews = {};
+  chkRequest = null;
   $('teacherBody').innerHTML = '';
   try { sessionStorage.removeItem('keychain_tpwd'); } catch (e) {}
   openTeacher();
@@ -1788,9 +1794,11 @@ async function saveSettings() {
   }
 }
 
-function loadStudents() {
-  const btn = $('btnRefresh');
-  setBusy(btn, true, '載入中…');
+function loadStudents(isRecheck) {
+  const btn = isRecheck === true && $('btnRecheck') || $('btnRefresh');
+  const before = {};
+  allStudents.forEach(s => { before[s.account] = String(s.worksheet || ''); });
+  setBusy(btn, true, isRecheck === true ? '重新檢查中…' : '載入中…');
   callGAS_JSONP({ action: 'getStudents', password: teacherPwd }, (err, res) => {
     setBusy(btn, false);
     if (err) { showConnectionError(); return; }
@@ -1803,8 +1811,15 @@ function loadStudents() {
     allStudents = res.data || [];
     wsReviews = {};
     (res.reviews || []).forEach(r => { wsReviews[String(r['帳號'] || '').trim().toLowerCase()] = r; });
+    chkRequest = res.checkRequest || null;
+    chkCopyIdx = wsCopyIndex(allStudents);
+    chkLoadedAt = new Date().toTimeString().slice(0, 5);
     buildFilters();
     renderStudents();
+    if (isRecheck === true) {
+      const n = allStudents.filter(s => before[s.account] !== String(s.worksheet || '')).length;
+      showToast('🔎 已用最新內容重新檢查，' + (n ? n + ' 人的學習單有更新' : '學習單沒有新的更新'), 'success');
+    }
   });
 }
 
@@ -1888,7 +1903,7 @@ function renderStudents() {
   else body.innerHTML = renderCards(list);
 }
 
-/* ---------- 檢查重點：分類與評語來自試算表「學習單檢查」，缺格與疑似亂填由程式即時算 ---------- */
+/* ---------- 檢查重點：Claude 或老師寫的評語來自試算表「學習單檢查」；其他由規則用最新作答即時算 ---------- */
 const CHK_CATS = [
   { key: '沒用心寫', ico: '🔴', cls: 'ck-red' },
   { key: '整段貼 AI', ico: '🟣', cls: 'ck-purple' },
@@ -1896,12 +1911,13 @@ const CHK_CATS = [
   { key: '還沒寫完', ico: '🔵', cls: 'ck-blue' },
   { key: '帳號要處理', ico: '🔑', cls: 'ck-amber' },
   { key: '還沒開始寫', ico: '⚪', cls: 'ck-slate' },
-  { key: '還沒檢查', ico: '⏳', cls: 'ck-slate' },
+  { key: '寫完待看', ico: '👀', cls: 'ck-green' },
   { key: '寫得完整', ico: '🟢', cls: 'ck-green' }
 ];
 const CHK_EXTRA = { key: '闖關題亂填', ico: '🎮', cls: 'ck-amber' };
+const CHK_EDITED = { key: '檢查後改過', ico: '✏️', cls: 'ck-amber' };
 const CHK_TEST_ACCOUNTS = ['ptc100']; // 老師測試帳號不列入檢查
-function chkCat(k) { return CHK_CATS.concat([CHK_EXTRA]).find(c => c.key === k) || { key: k, ico: '🏷️', cls: 'ck-slate' }; }
+function chkCat(k) { return CHK_CATS.concat([CHK_EXTRA, CHK_EDITED]).find(c => c.key === k) || { key: k, ico: '🏷️', cls: 'ck-slate' }; }
 function timeKey(t) { // 「2026-12-30 9:08」和「2026-12-30 09:08」視為同一時間
   const m = String(t || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})\D+(\d{1,2}):(\d{2})/);
   return m ? m.slice(1).map(x => x.padStart(2, '0')).join('') : '';
@@ -1918,75 +1934,256 @@ function wsMissing(d) { // 還缺哪些格子
   const f = [0, 1, 2].filter(i => { const r = (t2.ft || [])[i] || {}; return !r.f || !r.w; }).map(i => i + 1);
   if (f.length) p.push('特徵' + f.join('、'));
   if (p.length) out.push('任務2 ' + p.join('／'));
-  if ((t3.c || []).filter(Boolean).length < 4 || !t3.own || !t3.role) out.push('任務3');
+  if ((t3.c || []).filter(Boolean).length < 4 || !t3.own) out.push('任務3');
+  else if (!t3.role) out.push('任務3 負責');
   if (!(d.t4 || []).some(r => r.g && r.t && r.ok)) out.push('任務4');
   return out;
 }
-function isFiller(v) { // 疑似亂填：只有注音、只有數字符號、同一字連打、沒有中文的英數字串
-  const s = String(v || '').replace(/\s+/g, '');
+/* ---------- 規則檢查：全部在瀏覽器裡用最新作答即時算，不寫回試算表 ---------- */
+const PLANETS_T = ['水星', '金星', '地球', '火星'], PLANETS_J = ['木星', '土星', '天王星', '海王星'];
+const WS_LONG = { 1: 60, 2: 100, 4: 100 }; // 各任務一格超過這個字數，當作整段貼上
+const WS_NAMES = { mt: '類地成員', mj: '類木成員', ct: '類地組成', cj: '類木組成', rt: '類地行星環', rj: '類木行星環' };
+const EMPTY_WORDS = /^(不知道|不會|隨便|沒|沒有|無|不要|好|要|對|都可以|哈+|嗯+)[。.!！?？]*$/;
+function sq(v) { return String(v || '').replace(/\s+/g, ''); }
+function brief(v) { const t = sq(v); return '「' + (t.length > 12 ? t.slice(0, 12) + '…' : t) + '」'; }
+function isFiller(v) { // 疑似亂填：只有注音、只有數字符號、同一字連打、沒有中文的英數字串、中間夾亂打的英數
+  const s = sq(v);
   if (!s) return false;
-  return /^[\u3105-\u312F\u02CA\u02C7\u02CB\u02D9]+$/.test(s) || /^[\d\W_]+$/.test(s) && !/[\u4E00-\u9FFF]/.test(s) || /(.)\1{5,}/.test(s) || /^[A-Za-z0-9;,.'\/\-]+$/.test(s) && s.length !== 0 && !/^(AI|Canva|Gemini|NASA)$/i.test(s);
+  const zh = (s.match(/[\u4E00-\u9FFF]/g) || []).length;
+  if (!zh) {
+    if (/^(AI|Canva|Gemini|NASA|PPT|HelloKitty)$/i.test(s)) return false;
+    return /^[\u3105-\u312F\u02CA\u02C7\u02CB\u02D9]+$/.test(s) || /^[\d\W_]+$/.test(s) || /^[\x21-\x7E]+$/.test(s);
+  }
+  if (/([\u4E00-\u9FFF])\1{4,}/.test(s)) return true;
+  if (zh < 6 && /(.)\1{5,}/.test(s)) return true;
+  return (s.match(/[A-Za-z0-9;]{7,}/g) || []).some(w => /[a-z]\d+[a-z]/i.test(w) && /\d[a-z]+\d/i.test(w));
 }
-function wsFillers(d) {
-  const t2 = d.t2 || {}, out = [];
-  (t2.qa || []).forEach((r, i) => { if (isFiller(r.q) || isFiller(r.a)) out.push('問' + (i + 1)); });
-  (t2.ft || []).forEach((r, i) => { if (isFiller(r.f) || isFiller(r.w)) out.push('特徵' + (i + 1)); });
-  if (isFiller(d.t3 && d.t3.role)) out.push('負責');
-  (d.t4 || []).forEach((r, i) => { if (isFiller(r.t)) out.push('回饋' + (i + 1)); });
+function isEmptyTalk(v) { const s = sq(v); return isFiller(s) || EMPTY_WORDS.test(s) || s.length === 1; }
+function ringSays(v) { // 有／沒有行星環：看第一個出現的說法
+  const m = sq(v).match(/沒|無|不|否|有/);
+  return m ? (m[0] === '有' ? 'yes' : 'no') : '';
+}
+function onlyPlanetWords(v) { // 理由只有「因為它是水星」「海王星它是類木行星」
+  const s = sq(v);
+  return !!s && !s.replace(/水星|金星|地球|火星|木星|土星|天王星|海王星|類地|類木|行星|因為|所以|[他她它牠這就是的都，。、,.]/g, '');
+}
+function similar(a, b) { // 兩段文字的重疊程度 0~1（以兩字一組計算）
+  a = sq(a); b = sq(b);
+  if (a.length < 4 || b.length < 4) return a && a === b ? 1 : 0;
+  const g = t => { const o = new Set(); for (let i = 0; i < t.length - 1; i++) o.add(t.substr(i, 2)); return o; };
+  const x = g(a), y = g(b);
+  let n = 0;
+  x.forEach(k => { if (y.has(k)) n++; });
+  return 2 * n / (x.size + y.size);
+}
+function wsCells(d) { // 攤平成 [名稱, 內容, 任務]
+  const t1 = d.t1 || {}, t2 = d.t2 || {}, out = [];
+  Object.keys(WS_NAMES).forEach(k => out.push([WS_NAMES[k], t1[k], 1]));
+  (t2.qa || []).forEach((r, i) => { out.push(['問' + (i + 1) + '問題', r.q, 2], ['問' + (i + 1) + '回答', r.a, 2]); });
+  (t2.ft || []).forEach((r, i) => { out.push(['特徵' + (i + 1), r.f, 2], ['特徵' + (i + 1) + '理由', r.w, 2]); });
+  (d.t4 || []).forEach((r, i) => out.push(['回饋' + (i + 1), r.t, 4]));
   return out;
 }
+function wsCopyIndex(list) { // 全班比對用：內容 → 寫過的人（只看任務2 理由與回饋）
+  const idx = {};
+  list.forEach(s => {
+    const d = parseWorksheet(s.worksheet).d || {};
+    ((d.t2 || {}).ft || []).map(r => r.w).concat((d.t4 || []).map(r => r.t)).forEach(v => {
+      const k = sq(v);
+      if (k.length < 10) return;
+      (idx[k] = idx[k] || []);
+      if (!idx[k].some(o => o.account === s.account)) idx[k].push(s);
+    });
+  });
+  return idx;
+}
+// 回傳 { cats, points, todo }；每條規則只說看得到的事，不評斷通不通順
+function ruleCheck(s, copyIdx) {
+  const w = parseWorksheet(s.worksheet), d = w.d || {}, started = !!w.savedAt;
+  const lazy = [], fix = [], minor = [], paste = [], todo = [], cats = [];
+  const add = (arr, t, where) => { arr.push(t); if (where && todo.indexOf(where) < 0) todo.push(where); };
+  const missing = started ? wsMissing(d) : [];
+  let lazyN = 0;
+  if (started) {
+    const t1 = d.t1 || {}, t2 = d.t2 || {}, t4 = d.t4 || [], qa = t2.qa || [], ft = t2.ft || [];
+    // 敷衍
+    const junk = [];
+    qa.forEach((r, i) => { if (isEmptyTalk(r.q) || isFiller(r.a) || sq(r.a).length === 1 && !/[有沒無是否]/.test(sq(r.a))) junk.push(['問' + (i + 1), isEmptyTalk(r.q) ? r.q : r.a]); });
+    ft.forEach((r, i) => { if (isEmptyTalk(r.f) || isEmptyTalk(r.w)) junk.push(['特徵' + (i + 1), isEmptyTalk(r.w) ? r.w : r.f]); });
+    if (isEmptyTalk((d.t3 || {}).role)) junk.push(['任務3 負責', d.t3.role]);
+    t4.forEach((r, i) => { if (isEmptyTalk(r.t)) junk.push(['回饋' + (i + 1), r.t]); });
+    if (junk.length) { add(lazy, '亂填或只寫一兩個字：' + junk.map(j => j[0] + brief(j[1])).join('、')); junk.forEach(j => todo.push(j[0])); }
+    lazyN += qa.reduce((a, r) => a.concat(r.q, r.a), []).concat(ft.reduce((a, r) => a.concat(r.f, r.w), []), (d.t3 || {}).role, t4.map(r => r.t)).reduce((n, v) => n + (isFiller(v) ? 1 : isEmptyTalk(v) && !/^[有沒無]+[。.]?$/.test(sq(v)) ? 0.5 : 0), 0); // 亂打算 1 格，只寫一兩個字算半格
+    const same = qa.map((r, i) => sq(r.q) && sq(r.q) === sq(r.a) && !isEmptyTalk(r.q) ? '問' + (i + 1) : '').filter(Boolean);
+    if (same.length) { add(lazy, same.join('、') + ' 的問題和回答一模一樣', same.join('、')); lazyN += same.length; }
+    const tick = qa.map((r, i) => r.ok && !r.a ? '問' + (i + 1) : '').concat(t4.map((r, i) => r.ok && !r.t ? '回饋' + (i + 1) : '')).filter(Boolean);
+    if (tick.length) { add(lazy, tick.join('、') + ' 沒寫內容卻先勾選了'); lazyN += tick.filter(x => x[0] === '問').length; }
+    const weak = [];
+    ft.forEach((r, i) => {
+      const f = sq(r.f).replace(/^(是|有|他|它)+/, ''), y = sq(r.w).replace(/^(因為|是|有|他|它)+/, '');
+      if (!y || isEmptyTalk(r.w)) return;
+      if (onlyPlanetWords(r.w)) weak.push([i, '只寫星球名稱']);
+      else if (f && (f === y || y.length <= 4 && f.indexOf(y) >= 0)) weak.push([i, '只是重說特徵']);
+      else if (ft.some((o, j) => j !== i && sq(o.w) === sq(r.w))) weak.push([i, '和另一個特徵的理由一樣']);
+    });
+    if (weak.length) { add(lazy, '特徵理由沒說清楚：' + weak.map(x => '特徵' + (x[0] + 1) + '（' + x[1] + '）').join('、'), weak.map(x => '特徵' + (x[0] + 1)).join('、') + '理由'); lazyN += weak.length; }
+    // 內容
+    const has = (v, arr) => arr.filter(p => sq(v).indexOf(p) >= 0);
+    const tT = has(t1.mt, PLANETS_T), tJ = has(t1.mt, PLANETS_J), jT = has(t1.mj, PLANETS_T), jJ = has(t1.mj, PLANETS_J);
+    if (t1.mt && t1.mj && tJ.length >= 2 && jT.length >= 2 && !tT.length && !jJ.length) add(fix, '類地和類木的成員寫反了', '任務1 成員');
+    else {
+      const side = (v, ok, bad, all, nm) => {
+        if (!v) return;
+        const p = [], miss = all.filter(x => ok.indexOf(x) < 0);
+        if (miss.length === 4) p.push('沒寫出' + all.join('、'));
+        else if (miss.length) p.push('少了' + miss.join('、'));
+        if (bad.length && sq(v).length < 40) p.push('多寫了' + bad.join('、'));
+        if (/太陽(?!系)/.test(sq(v)) && sq(v).length < 40) p.push('多寫了太陽');
+        if (p.length) add(fix, nm + p.join('，'), '任務1 成員');
+      };
+      side(t1.mt, tT, tJ, PLANETS_T, '類地成員'); side(t1.mj, jJ, jT, PLANETS_J, '類木成員');
+    }
+    if (t1.ct && sq(t1.ct) === sq(t1.cj)) add(fix, '類地和類木的組成兩格一模一樣', '任務1 組成');
+    else {
+      if (t1.ct && !/岩|石|金屬|鐵|矽|地面|土地/.test(t1.ct)) add(fix, sq(t1.ct).length > 12 ? '類地組成沒寫到岩石或金屬' : '類地組成寫' + brief(t1.ct) + '，應該是岩石和金屬', '任務1 組成');
+      if (t1.cj && !/氣(?!勢)|氫|氦|冰|甲烷/.test(sq(t1.cj).replace(/空氣/g, ''))) add(fix, sq(t1.cj).length > 12 ? '類木組成沒寫到氣體或冰' : '類木組成寫' + brief(t1.cj) + '，應該是氣體和冰', '任務1 組成');
+    }
+    const rt = ringSays(t1.rt), rj = ringSays(t1.rj);
+    if (rt === 'yes' && rj === 'no') add(fix, '行星環的類地、類木兩格寫反了', '任務1 行星環');
+    else {
+      if (t1.rt && rt !== 'no') add(fix, '類地行星環寫' + brief(t1.rt) + '，應該是沒有', '任務1 行星環');
+      if (t1.rj && rj !== 'yes') add(fix, '類木行星環寫' + brief(t1.rj) + '，應該是有', '任務1 行星環');
+    }
+    if (t2.p && t2.ty) {
+      const should = PLANETS_J.indexOf(t2.p) >= 0 ? '類木' : '類地';
+      if (t2.ty !== should) add(fix, t2.p + '勾成' + t2.ty + '，應該是' + should, '任務2 類型');
+    }
+    const off = qa.map((r, i) => sq(r.q) && !isEmptyTalk(r.q) && !/星|太陽|地球|環|類地|類木|組成|岩|氣|宇宙|溫|風|地面|土地|顏色|大小|[他它牠]/.test(sq(r.q).replace(/外星人/g, '')) ? '問' + (i + 1) : '').filter(Boolean);
+    if (off.length) add(minor, off.join('、') + ' 沒有問到行星', off.join('、'));
+    if (t2.p) {
+      const other = ft.map((r, i) => {
+        const t = sq(r.f) + sq(r.w), o = PLANETS_T.concat(PLANETS_J).filter(p => p !== '地球' && p !== t2.p && t.indexOf(p) >= 0);
+        return o.length && t.indexOf(t2.p) < 0 ? '特徵' + (i + 1) + '寫的是' + o[0] : '';
+      }).filter(Boolean);
+      if (other.length) add(fix, '選的是' + t2.p + '，' + other.join('、'), '任務2 特徵');
+    }
+    if (/^\d{3,}$/.test(sq(d.g))) add(minor, '組別填' + brief(d.g), '組別');
+    t4.forEach((r, i) => { if (r.t && sq(r.g) && sq(r.g) === sq(d.g)) add(minor, '回饋' + (i + 1) + ' 寫給自己的第 ' + sq(d.g) + ' 組', '任務4 改寫給別組'); });
+    if (t4.length > 1 && !isEmptyTalk(t4[0].t) && !isEmptyTalk(t4[1].t) && similar(t4[0].t, t4[1].t) >= 0.6) add(minor, '兩則回饋幾乎一樣', '任務4');
+    t4.forEach((r, i) => { const k = ft.findIndex(o => sq(o.w).length >= 6 && sq(o.w) === sq(r.t)); if (k >= 0) add(minor, '回饋' + (i + 1) + ' 和自己的特徵' + (k + 1) + '理由是同一句', '任務4'); });
+    ft.map(r => ['特徵理由', r.w]).concat(t4.map(r => ['回饋', r.t])).forEach(x => {
+      const o = ((copyIdx || {})[sq(x[1])] || []).filter(y => y.account !== s.account);
+      if (o.length) add(minor, x[0] + brief(x[1]) + '和' + o.map(y => y.name).join('、') + '一模一樣');
+    });
+    // 整段貼上
+    const cells = wsCells(d);
+    const long = cells.filter(c => sq(c[1]).length > WS_LONG[c[2]] || sq(c[1]).length > 60 && /[•●▪]|^\s*1\.\s[\s\S]*\n\s*2\./.test(String(c[1]))).map(c => c[0]);
+    const ui = cells.filter(c => /👍|👎|\d{1,2}:\d{2}:\d{2}|回答的重點|跟任務1的事實|想一想，|你猜|需要我幫|請告訴我/.test(String(c[1] || ''))).map(c => c[0]);
+    if (long.length) add(paste, '整段貼上、沒有整理：' + long.join('、'), '貼上的內容用自己的話寫');
+    if (ui.length) add(paste, '把 AI 或網頁的字一起貼進來：' + ui.join('、'), '刪掉多貼的字');
+    if (lazyN >= 3) cats.push('沒用心寫');
+    if (long.length >= 2) cats.push('整段貼 AI');
+    const todoCells = missing.filter(m => m !== '任務3 負責'), unfinished = !w.done || todoCells.length > 0;
+    if (unfinished && todoCells.length >= 3) cats.push('還沒寫完'); // 大半沒寫，先算沒寫完
+    if (fix.length || w.done && minor.length >= 2) cats.push('內容要修正');
+    if (unfinished && cats.indexOf('還沒寫完') < 0) cats.push('還沒寫完');
+    if (!cats.length) cats.push('寫完待看');
+  } else cats.push('還沒開始寫');
+  // 闖關題
+  const quest = [['倫理心得', s.reflection], ['外星人特徵', s.alienDesc], ['符合的地方', s.matchReason], ['行星特徵', String(s.planetEvidence || '').replace(/^[^｜]*｜/, '')]].filter(x => isFiller(x[1]));
+  const points = lazy.concat(fix, minor, paste);
+  if (quest.length) { points.push('闖關題亂填：' + quest.map(x => x[0] + brief(x[1])).join('、')); todo.push('闖關' + quest.map(x => x[0]).join('、')); cats.push(CHK_EXTRA.key); }
+  if (missing.length) points.push('還缺：' + missing.join('、'));
+  return { cats: cats, points: points, todo: Array.from(new Set(todo)).join('；'), quest: quest.length > 0 };
+}
+let chkCopyIdx = {};
+// 試算表「學習單檢查」的重點（Claude 或老師寫的）只在學生沒再改過時當主角；改過就用規則重算，舊重點收起來備查
 function checkOf(s) {
   const w = parseWorksheet(s.worksheet);
   const r = wsReviews[String(s.account).toLowerCase()] || null;
   const started = !!w.savedAt;
-  const cats = r ? String(r['分類'] || '').split(/[、,，]/).map(x => x.trim()).filter(Boolean) : [];
-  if (!cats.length) cats.push(started ? '還沒檢查' : '還沒開始寫');
-  const stale = !!r && started && timeKey(w.savedAt) !== timeKey(r['依據存檔時間']);
-  return {
-    s: s, cats: cats, stale: stale,
-    points: r ? String(r['重點'] || '').split('\n').map(x => x.trim()).filter(Boolean) : [],
-    todo: r ? String(r['要補寫'] || '') : '',
-    checkedAt: r ? String(r['檢查日期'] || '') : '',
-    savedAt: w.savedAt,
-    missing: started ? wsMissing(w.d || {}) : [],
-    fillers: started ? wsFillers(w.d || {}) : []
-  };
+  const rule = ruleCheck(s, chkCopyIdx);
+  let hand = null;
+  if (r) {
+    hand = {
+      cats: String(r['分類'] || '').split(/[、,，]/).map(x => x.trim()).filter(Boolean),
+      points: String(r['重點'] || '').split('\n').map(x => x.trim()).filter(Boolean),
+      todo: String(r['要補寫'] || ''), basis: String(r['依據存檔時間'] || ''), checkedAt: String(r['檢查日期'] || ''), by: String(r['寫的人'] || '').trim() === '老師' ? '✍️ 老師寫的重點' : '🤖 Claude 看過的重點'
+    };
+    if (!hand.cats.length && !hand.points.length) hand = null;
+  }
+  const questFixed = !!hand && !rule.quest && hand.cats.indexOf(CHK_EXTRA.key) >= 0; // 闖關題已經改好
+  const stale = !!hand && (started && timeKey(w.savedAt) !== timeKey(hand.basis) || questFixed);
+  const useHand = !!hand && !stale;
+  let cats = useHand && hand.cats.length ? hand.cats.slice() : rule.cats.slice();
+  if (!cats.length) cats = rule.cats.slice();
+  return { s: s, cats: cats, stale: stale, useHand: useHand, hand: hand, rule: rule, savedAt: w.savedAt, has: useHand ? hand.points.length > 0 : rule.points.length > 0 || stale };
 }
 function chkTags(c) {
   return c.cats.map(k => { const m = chkCat(k); return `<span class="ck-tag ${m.cls}">${m.ico} ${escapeHtml(k)}</span>`; }).join('');
 }
+function chkUl(p) { return p.length ? '<ul class="ck-points">' + p.map(x => `<li>${escapeHtml(x)}</li>`).join('') + '</ul>' : ''; }
+function chkTodo(t) { return t ? `<div class="ck-todo"><b>要補寫</b>${escapeHtml(t)}</div>` : ''; }
 function chkBody(c) {
-  const live = [];
-  if (c.missing.length && (c.stale || !c.todo)) live.push('還缺：' + c.missing.join('、'));
-  if ((c.stale || !c.points.length) && c.fillers.length) live.push('疑似亂填：' + c.fillers.join('、'));
-  return (c.stale ? `<div class="ck-stale">✏️ 檢查後又改過（${escapeHtml(c.savedAt)}），下面的重點請再對照一次</div>` : '')
-    + (c.points.length ? '<ul class="ck-points">' + c.points.map(p => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>' : '')
-    + (c.todo ? `<div class="ck-todo"><b>要補寫</b>${escapeHtml(c.todo)}</div>` : '')
-    + (live.length ? `<div class="ck-live">${live.map(escapeHtml).join('<br>')}</div>` : '');
+  const h = c.hand, r = c.rule;
+  const src = (cls, t) => `<div class="ck-src ${cls}">${t}</div>`;
+  if (c.useHand) {
+    return src('hand', h.by + (h.checkedAt ? '（' + escapeHtml(h.checkedAt) + '）' : '')) + chkUl(h.points) + chkTodo(h.todo)
+      + (r.points.length ? `<details class="ck-more"><summary>⚙️ 規則現在抓到 ${r.points.length} 點</summary>${chkUl(r.points)}</details>` : '');
+  }
+  return (c.stale ? `<div class="ck-stale">✏️ 檢查後改過（${escapeHtml(c.savedAt || c.s.updatedAt || '')}），已依新內容重新檢查</div>` : '')
+    + (r.points.length ? src('rule', '⚙️ 規則檢查') + chkUl(r.points) + chkTodo(r.todo) : (c.savedAt ? src('rule', '⚙️ 規則沒抓到問題，寫得好不好請老師看') : ''))
+    + (h ? `<details class="ck-more"><summary>上次${h.by.replace(/^\S+ /, '')}（依 ${escapeHtml(h.basis || h.checkedAt || '之前')} 的內容）</summary><div>${escapeHtml(h.cats.join('、'))}</div>${chkUl(h.points)}${chkTodo(h.todo)}</details>` : '');
 }
 function setChkFilter(k) { chkFilter = (chkFilter === k) ? '' : k; renderStudents(); }
+function recheck() { loadStudents(true); }
+function chkReqLine() { // 請 Claude 細看：只在試算表「檢查申請」記一筆，看完後重點會寫回「學習單檢查」
+  const q = chkRequest;
+  if (!q) return '';
+  const cls = $('fClass').value, wait = q.waiting || [], last = q.last;
+  const cover = wait.some(w => !w.className || w.className === cls);
+  const nm = c => c ? c + ' 班' : '全部班級';
+  return `<div class="ck-bar"><button class="btn btn-ghost" id="btnAskClaude" onclick="askClaude()"${cover ? ' disabled' : ''}>🤖 請 Claude 細看${cls ? ' ' + escapeHtml(cls) + ' 班' : ''}</button><span class="small muted">`
+    + (wait.length ? wait.map(w => '⏳ ' + escapeHtml(w.at) + ' 已送出（' + escapeHtml(nm(w.className)) + '），等 Claude 看完').join('<br>') : '理由通不通順、是不是自己寫的，可以請 Claude 再看一次。')
+    + (last ? `<br>✅ Claude 上次看完：${escapeHtml(last.at)}（${escapeHtml(nm(last.className))}${last.note ? '，' + escapeHtml(last.note) : ''}）` : '') + '</span></div>';
+}
+async function askClaude() {
+  const btn = $('btnAskClaude');
+  setBusy(btn, true, '送出中…');
+  try {
+    const res = await callGAS_POST({ action: 'requestCheck', password: teacherPwd, className: $('fClass').value });
+    if (!res.success) throw new Error(res.message || '送出失敗');
+    chkRequest = res.checkRequest || chkRequest;
+    renderStudents();
+    showToast('🤖 已送出，Claude 看完後重點會更新', 'success');
+  } catch (err) {
+    setBusy(btn, false);
+    if (/連線/.test(err.message)) showConnectionError(); else showToast(err.message, 'error');
+  }
+}
 function renderCheck(list) {
-  const all = list.filter(s => CHK_TEST_ACCOUNTS.indexOf(String(s.account).toLowerCase()) < 0).map(checkOf);
+  const pool = list.filter(s => CHK_TEST_ACCOUNTS.indexOf(String(s.account).toLowerCase()) < 0);
+  const all = pool.map(checkOf);
   const known = CHK_CATS.map(c => c.key);
   all.forEach(c => { if (known.indexOf(c.cats[0]) < 0) known.push(c.cats[0]); });
   const groups = known.map(k => ({ m: chkCat(k), items: all.filter(c => c.cats[0] === k) })).filter(g => g.items.length);
-  const extra = all.filter(c => c.cats.indexOf(CHK_EXTRA.key) >= 0);
-  if (chkFilter && chkFilter !== CHK_EXTRA.key && !groups.some(g => g.m.key === chkFilter)) chkFilter = '';
-  if (chkFilter === CHK_EXTRA.key && !extra.length) chkFilter = '';
+  const special = [CHK_EDITED, CHK_EXTRA].map(m => ({ m: m, items: all.filter(c => m === CHK_EDITED ? c.stale : c.cats.indexOf(m.key) >= 0) })).filter(g => g.items.length);
+  const pick = special.concat(groups).find(g => g.m.key === chkFilter);
+  if (!pick) chkFilter = '';
   const chip = (k, ico, cls, n) => `<button class="ck-chip ${cls}${chkFilter === k ? ' on' : ''}" onclick="setChkFilter('${escapeHtml(k)}')">${ico} ${escapeHtml(k || '全部')} <b>${n}</b></button>`;
-  const chips = chip('', '📋', 'ck-slate', all.length) + groups.map(g => chip(g.m.key, g.m.ico, g.m.cls, g.items.length)).join('') + (extra.length ? chip(CHK_EXTRA.key, CHK_EXTRA.ico, CHK_EXTRA.cls, extra.length) : '');
-  const byClass = (a, b) => String(a.s.className).localeCompare(String(b.s.className)) || b.points.length - a.points.length;
+  const chips = chip('', '📋', 'ck-slate', all.length) + special.filter(g => g.m === CHK_EDITED).concat(groups, special.filter(g => g.m !== CHK_EDITED)).map(g => chip(g.m.key, g.m.ico, g.m.cls, g.items.length)).join('');
+  const byClass = (a, b) => String(a.s.className).localeCompare(String(b.s.className)) || String(a.s.account).localeCompare(String(b.s.account));
   const card = c => `
     <article class="ck-card ${chkCat(c.cats[0]).cls}">
       <div class="ck-name"><span class="ck-who">${escapeHtml(c.s.name)}</span><span class="tag tag-slate">${escapeHtml(c.s.className || '—')}</span><button class="btn btn-ghost btn-sm" onclick="openDetail('${escapeHtml(c.s.account)}')">看作答</button></div>
       <div class="ck-main"><div>${chkTags(c)}</div>${chkBody(c)}</div>
     </article>`;
-  const shown = chkFilter === CHK_EXTRA.key ? [{ m: CHK_EXTRA, items: extra }] : groups.filter(g => !chkFilter || g.m.key === chkFilter);
-  const quiet = g => !g.items.some(c => c.points.length || c.missing.length); // 只有姓名的分類（還沒開始寫）排成一行
-  return `<div class="ck-chips">${chips}</div>` + shown.map(g => `
+  const full = c => c.has || !!c.savedAt; // 只有姓名的（還沒開始寫）排成一行
+  return `<div class="ck-bar"><button class="btn btn-purple" id="btnRecheck" onclick="recheck()">🔄 重新檢查</button><span class="small muted">${chkLoadedAt ? '檢查時間 ' + escapeHtml(chkLoadedAt) + '。' : ''}學生改完按一下，就用最新內容重新檢查。</span></div>` + chkReqLine()
+    + `<div class="ck-chips">${chips}</div>` + (pick ? [pick] : groups).map(g => `
     <h3 class="ck-h">${g.m.ico} ${escapeHtml(g.m.key)}（${g.items.length} 人）</h3>`
-    + (quiet(g) ? '' : '<div class="ck-grid">' + g.items.slice().sort(byClass).filter(c => c.points.length || c.missing.length).map(card).join('') + '</div>')
-    + (g.items.some(c => !c.points.length && !c.missing.length) ? '<div class="ck-names">' + g.items.slice().sort(byClass).filter(c => !c.points.length && !c.missing.length).map(c => `<button class="ck-mini" onclick="openDetail('${escapeHtml(c.s.account)}')">${escapeHtml(c.s.className || '')} ${escapeHtml(c.s.name)}</button>`).join('') + '</div>' : '')
+    + (g.items.some(full) ? '<div class="ck-grid">' + g.items.slice().sort(byClass).filter(full).map(card).join('') + '</div>' : '')
+    + (g.items.some(c => !full(c)) ? '<div class="ck-names">' + g.items.slice().sort(byClass).filter(c => !full(c)).map(c => `<button class="ck-mini" onclick="openDetail('${escapeHtml(c.s.account)}')">${escapeHtml(c.s.className || '')} ${escapeHtml(c.s.name)}</button>`).join('') + '</div>' : '')
   ).join('');
 }
 
@@ -2111,7 +2308,7 @@ function openDetail(account) {
   $('detailTitle').textContent = '👽 ' + s.name + '（' + s.account + '）';
   $('detailBody').innerHTML = `
     <div class="row"><span class="tag tag-slate">${escapeHtml(s.className || '未填班級')}</span><span class="tag ${isDone(s) ? 'tag-green' : 'tag-amber'}">${escapeHtml(stepLabel(s))}</span><span class="xp-chip">⭐ ${s.xp || 0} XP</span></div>
-    ${c.points.length || c.missing.length ? `<div class="detail-block"><div class="detail-label">🔎 檢查重點</div><div class="mt-1">${chkTags(c)}</div>${chkBody(c)}</div>` : ''}
+    ${c.has || c.savedAt ? `<div class="detail-block"><div class="detail-label">🔎 檢查重點</div><div class="mt-1">${chkTags(c)}</div>${chkBody(c)}</div>` : ''}
     ${ANSWER_FIELDS.map(f => `<div class="detail-block"><div class="detail-label">${f.icon} ${escapeHtml(f.label)}</div><div class="detail-val ${f.mono ? 'mono' : ''}">${escapeHtml(fieldText(s, f))}</div></div>`).join('')}
     <div class="small muted mt-2">建立：${escapeHtml(s.createdAt || '')}｜更新：${escapeHtml(s.updatedAt || '')}</div>`;
   openModal('detailModal');
