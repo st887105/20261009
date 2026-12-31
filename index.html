@@ -55,7 +55,6 @@ main{flex:1;padding:20px 0 40px}
 .title-main{font-weight:900;font-size:1.25rem;letter-spacing:.5px}
 .title-sub{font-size:.85rem;opacity:.8}
 .version-badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700}
-.version-badge:hover{background:rgba(255,255,255,.3)}
 .header-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:8px 12px;font-size:.9rem;font-weight:700;min-height:40px}
 .header-btn:hover{background:rgba(255,255,255,.25)}
 
@@ -231,6 +230,30 @@ table.data td.txt>div{min-width:200px}
 .qz.warn{background:var(--amber-l);color:var(--amber)}
 .qz.none{background:var(--slate-100);color:var(--slate-500)}
 .scroll-hint{font-size:.82rem;color:var(--slate-500);margin:6px 2px}
+/* 檢查重點 */
+.ck-red{--ck:#dc2626;--ck-bg:#fee2e2}.ck-purple{--ck:#7c3aed;--ck-bg:#ede9fe}.ck-orange{--ck:#c2410c;--ck-bg:#ffedd5}
+.ck-blue{--ck:#1d4ed8;--ck-bg:#dbeafe}.ck-amber{--ck:#92400e;--ck-bg:#fef3c7}.ck-slate{--ck:#475569;--ck-bg:#f1f5f9}.ck-green{--ck:#15803d;--ck-bg:#dcfce7}
+.ck-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ck-chip{border:2px solid var(--ck);background:#fff;color:var(--ck);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700;font-size:.95rem}
+.ck-chip b{font-size:1.1rem}
+.ck-chip.on{background:var(--ck);color:#fff}
+.ck-h{font-size:1.1rem;font-weight:900;margin:20px 0 8px}
+.ck-grid{display:grid;gap:10px}
+.ck-card{display:grid;grid-template-columns:170px 1fr;background:#fff;border:1px solid var(--slate-200);border-left:6px solid var(--ck);border-radius:14px}
+.ck-name{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:8px;padding:12px;background:var(--ck-bg);border-radius:0 0 0 8px}
+.ck-who{font-weight:900;font-size:1.15rem;width:100%}
+.ck-main{padding:12px 16px;font-size:1rem}
+.ck-tag{display:inline-block;background:var(--ck-bg);color:var(--ck);border-radius:999px;padding:2px 10px;margin:0 6px 4px 0;font-weight:700;font-size:.88rem}
+.ck-points{margin:6px 0 0 1.2em}
+.ck-points li{margin:2px 0}
+.ck-todo{margin-top:8px;background:var(--amber-l);border-radius:10px;padding:6px 12px}
+.ck-todo b{color:#92400e;margin-right:8px}
+.ck-live{margin-top:6px;color:var(--slate-600);font-size:.92rem}
+.ck-stale{margin-top:6px;color:#92400e;font-weight:700}
+.ck-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ck-mini{border:1px solid var(--slate-300);background:#fff;border-radius:10px;padding:6px 12px;min-height:40px;font-weight:700}
+#detailModal .modal{padding-top:0}
+#detailModal .modal-head{position:sticky;top:0;background:#fff;z-index:2;padding:14px 0 8px;margin-bottom:4px}
 .list-item{background:#fff;border:1px solid var(--slate-200);border-radius:14px;padding:14px 16px}
 .list-item + .list-item{margin-top:10px}
 .progress{height:10px;background:var(--slate-100);border-radius:999px;overflow:hidden;flex:1;min-width:120px}
@@ -286,6 +309,10 @@ table.data td.txt>div{min-width:200px}
   .know-grid{grid-template-columns:1fr}
   .title-main{font-size:1.05rem}
   .card{padding:16px}
+  .ck-card{grid-template-columns:1fr;border-left-width:1px;border-top:6px solid var(--ck)}
+  .ck-name{position:sticky;top:0;z-index:1;border-radius:0;padding:8px 12px}
+  .ck-who{width:auto}
+  .ck-name .btn{margin-left:auto}
 }
 @media (max-width:480px){
   .card-grid{grid-template-columns:1fr}
@@ -310,7 +337,7 @@ table.data td.txt>div{min-width:200px}
       <div class="title-main">星際鑰匙圈任務</div>
       <div class="title-sub">資訊倫理與 AI 魔法圓｜車城國小資訊課</div>
     </div>
-    <button class="version-badge" id="versionBadge" onclick="openModal('changelogModal')">v1.0</button>
+    <span class="version-badge" id="versionBadge">v1.9</span>
     <div class="spacer"></div>
     <button class="header-btn" id="btnStudentHome" onclick="goStudentHome()">🚀 學生闖關</button>
     <button class="header-btn" id="btnTeacher" onclick="openTeacher()">👩‍🏫 教師主控台</button>
@@ -666,6 +693,7 @@ table.data td.txt>div{min-width:200px}
         <select class="select" id="fDate" onchange="renderStudents()"></select>
         <select class="select" id="fClass" onchange="renderStudents()"></select>
         <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" id="vChk" onclick="setTeacherView('chk')">🔎 檢查重點</button>
         <button class="btn btn-ghost btn-sm" id="vTable" onclick="setTeacherView('table')">📋 表格</button>
         <button class="btn btn-ghost btn-sm" id="vList" onclick="setTeacherView('list')">📝 清單</button>
         <button class="btn btn-ghost btn-sm" id="vCards" onclick="setTeacherView('cards')">🖼️ 圖卡</button>
@@ -686,14 +714,6 @@ table.data td.txt>div{min-width:200px}
   <div class="mt-1" id="footerVersion"></div>
 </footer>
 
-<!-- 版本紀錄 -->
-<div class="modal-backdrop hidden" id="changelogModal" onclick="if(event.target===this)closeModal('changelogModal')">
-  <div class="modal">
-    <div class="modal-head"><div class="card-title">📜 版本更新紀錄</div><div class="spacer"></div><button class="modal-close" onclick="closeModal('changelogModal')">✕</button></div>
-    <div id="changelogBody"></div>
-  </div>
-</div>
-
 <!-- 學員詳情 -->
 <div class="modal-backdrop hidden" id="detailModal" onclick="if(event.target===this)closeModal('detailModal')">
   <div class="modal">
@@ -713,18 +733,7 @@ const DEFAULT_PRINT_URL = 'https://st887105.github.io/20261129/';
 const LEGACY_PRINT_URL_ID = 'AKfycbyCiOrB0C5ejdXJmNDrlO5NYBVUp6peT3kvJBaZwUjPTVUsE5jZPx4Cpw0qOGJ7K1vUZA'; // 舊列印網站，試算表若仍是舊網址自動改用新網址
 const DEFAULT_BADGE_VIDEO_URL = 'https://www.youtube.com/watch?v=ayxt4wsEk8I';
 
-const APP_VERSION = 'v1.8';
-const CHANGELOG = [
-  { version: 'v1.8', date: '2026-12-28', desc: '關卡順序改成 第三關 → 學習單 → 通關：三關都過、而且按了「完成學習單」才算通關；學習單沒完成時通關頁鎖住並提醒。已通關但學習單沒寫完的同學，作答與 XP 都保留，回學習單按完成就通關。教師主控台的「已完賽」也改用同一個條件。' },
-  { version: 'v1.7', date: '2026-12-24', desc: '教師主控台改用滿螢幕寬度；表格的姓名固定在左邊、可左右捲動，測驗 1~4 壓成一行，並加上外星人特徵、符合／不符合、行星特徵填充、資訊倫理心得等文字作答欄。' },
-  { version: 'v1.6', date: '2026-12-24', desc: '學習單按完成後不會再被改回未完成。學習單自動暫存：打字時自動存在這台電腦，有改動時每 60 秒自動存上雲端，關分頁或切走時也會送出；重新開啟時若這台電腦有比雲端新的內容會自動找回。「先存起來」改名「存到雲端」。教師主控台新增「📓 學習單」檢視，可選項目（任務1成員／組成／行星環、任務2星球／追問／特徵、任務3、任務4）一次看全班答案；後端同步寫一人一列一題一欄的「學習單紀錄」工作表與「學習單存檔歷程」。' },
-  { version: 'v1.5', date: '2026-12-24', desc: '「📓 學習單｜星際探險日誌」改排在關卡列最後面（三關與通關之後），登入頁預覽與通關頁按鈕順序一起調整；已存的學習單作答與進度不變。' },
-  { version: 'v1.4', date: '2026-12-22', desc: '新增「📓 學習單｜星際探險日誌」：把星之航道紙本學習單任務1–4（類地／類木比較、追問 E度、外星人特徵、Canva 檢查、給別組回饋）搬到網站上，登入後隨時可填、可先存起來，不影響三關進度與 XP；教師主控台表格多一欄「學習單」，詳情可看完整作答。後端需更新 GAS（Students 新增 worksheet 欄、新增 saveWorksheet 動作）。' },
-  { version: 'v1.3', date: '2026-12-01', desc: '「開啟列印網站」改為「上傳製作圖片檔案網站」並移到第二關（步驟四，作品觀察站改為步驟五）；網址換成 https://st887105.github.io/20261129/（試算表若仍是舊列印網址會自動改用新網址）；上傳確認改在第二關檢查；第三關任務說明與小測驗文字同步調整。' },
-  { version: 'v1.2', date: '2026-10-09', desc: '第二關改版：橫幅固定寫「姓名@Gemini AI」；先選外星人的家鄉行星並描述特徵，才會生成專屬提示詞；加入 Gemini「建立圖像」操作指引；新增作品觀察站（是否符合想法、類地／類木行星判斷、行星特徵填充題）；小測驗改為「標示 @Gemini AI 代表 AI 生成」。第三關新增徽章製作影片與影片測驗（影片網址可在 Config 的 badgeVideoUrl 修改）。' },
-  { version: 'v1.1', date: '2026-10-09', desc: '教師密碼與 YouTube 影片網址改為直接在試算表「Config」工作表修改（teacherPassword／youtubeUrl），改完立即生效；主控台網址設定區加上提示。' },
-  { version: 'v1.0', date: '2026-10-09', desc: '初版：三關闖關（數位防護罩／中文詠唱術／實體傳送門）、ptc 帳號登入與進度紀錄、影片與列印網址由教師後台設定、提示詞自動帶入帳號或姓名、教師主控台三檢視（表格／清單／圖卡）與學員詳情。' }
-];
+const APP_VERSION = 'v1.9';
 
 const TOTAL_STEPS = 3;
 const XP_TABLE = { 1: 0, 2: 50, 3: 100, 4: 200 };
@@ -831,7 +840,9 @@ const WS_AUTOSAVE_MS = 60000; // 每 60 秒自動存上雲端（有改動才存�
 
 let teacherPwd = '';
 let allStudents = [];
-let teacherViewMode = 'table';
+let teacherViewMode = 'chk';
+let wsReviews = {};      // 學習單檢查重點：帳號 → 試算表「學習單檢查」的一列
+let chkFilter = '';
 
 /* =====================================================================
    通訊（智慧路由）
@@ -934,7 +945,7 @@ function storageDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
    ===================================================================== */
 function renderVersion() {
   $('versionBadge').textContent = APP_VERSION;
-  $('footerVersion').textContent = '目前版本 ' + APP_VERSION + '（點標題旁的版本徽章查看更新紀錄）';
+  $('footerVersion').textContent = '目前版本 ' + APP_VERSION;
   const env = $('envBanner');
   const host = location.hostname;
   if (/github\.io$/.test(host)) {
@@ -943,11 +954,6 @@ function renderVersion() {
     env.textContent = '🧪 目前為本機／測試環境（' + APP_VERSION + '）';
     env.classList.add('warn');
   }
-  $('changelogBody').innerHTML = CHANGELOG.map((c, i) => `
-    <div class="log-item">
-      <div class="row"><b>${escapeHtml(c.version)}</b><span class="muted small">${escapeHtml(c.date)}</span>${i === 0 ? '<span class="tag tag-new">最新</span>' : ''}</div>
-      <div class="small mt-1">${escapeHtml(c.desc)}</div>
-    </div>`).join('');
 }
 
 /* =====================================================================
@@ -1741,6 +1747,8 @@ function teacherLogin() {
 function teacherLogout() {
   teacherPwd = '';
   allStudents = [];
+  wsReviews = {};
+  $('teacherBody').innerHTML = '';
   try { sessionStorage.removeItem('keychain_tpwd'); } catch (e) {}
   openTeacher();
 }
@@ -1792,6 +1800,8 @@ function loadStudents() {
     }
     hideConnectionError();
     allStudents = res.data || [];
+    wsReviews = {};
+    (res.reviews || []).forEach(r => { wsReviews[String(r['帳號'] || '').trim().toLowerCase()] = r; });
     buildFilters();
     renderStudents();
   });
@@ -1855,8 +1865,8 @@ function renderStats(list) {
 }
 
 function renderStudents() {
-  ['table', 'list', 'cards', 'ws'].forEach(m => {
-    const id = { table: 'vTable', list: 'vList', cards: 'vCards', ws: 'vWs' }[m];
+  ['chk', 'table', 'list', 'cards', 'ws'].forEach(m => {
+    const id = { chk: 'vChk', table: 'vTable', list: 'vList', cards: 'vCards', ws: 'vWs' }[m];
     $(id).classList.toggle('active', teacherViewMode === m);
   });
   $('fFocus').classList.toggle('hidden', teacherViewMode !== 'cards');
@@ -1870,10 +1880,113 @@ function renderStudents() {
     body.innerHTML = '<div class="empty-box">🛸 目前還沒有學員資料（或篩選條件下沒有資料）。</div>';
     return;
   }
-  if (teacherViewMode === 'table') body.innerHTML = renderTable(list);
+  if (teacherViewMode === 'chk') body.innerHTML = renderCheck(list);
+  else if (teacherViewMode === 'table') body.innerHTML = renderTable(list);
   else if (teacherViewMode === 'list') body.innerHTML = renderList(list);
   else if (teacherViewMode === 'ws') body.innerHTML = renderWorksheets(list);
   else body.innerHTML = renderCards(list);
+}
+
+/* ---------- 檢查重點：分類與評語來自試算表「學習單檢查」，缺格與疑似亂填由程式即時算 ---------- */
+const CHK_CATS = [
+  { key: '沒用心寫', ico: '🔴', cls: 'ck-red' },
+  { key: '整段貼 AI', ico: '🟣', cls: 'ck-purple' },
+  { key: '內容要修正', ico: '🟠', cls: 'ck-orange' },
+  { key: '還沒寫完', ico: '🔵', cls: 'ck-blue' },
+  { key: '帳號要處理', ico: '🔑', cls: 'ck-amber' },
+  { key: '還沒開始寫', ico: '⚪', cls: 'ck-slate' },
+  { key: '還沒檢查', ico: '⏳', cls: 'ck-slate' },
+  { key: '寫得完整', ico: '🟢', cls: 'ck-green' }
+];
+const CHK_EXTRA = { key: '闖關題亂填', ico: '🎮', cls: 'ck-amber' };
+const CHK_TEST_ACCOUNTS = ['ptc100']; // 老師測試帳號不列入檢查
+function chkCat(k) { return CHK_CATS.concat([CHK_EXTRA]).find(c => c.key === k) || { key: k, ico: '🏷️', cls: 'ck-slate' }; }
+function timeKey(t) { // 「2026-12-30 9:08」和「2026-12-30 09:08」視為同一時間
+  const m = String(t || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})\D+(\d{1,2}):(\d{2})/);
+  return m ? m.slice(1).map(x => x.padStart(2, '0')).join('') : '';
+}
+function wsMissing(d) { // 還缺哪些格子
+  const t1 = d.t1 || {}, t2 = d.t2 || {}, t3 = d.t3 || {}, out = [];
+  if (!d.g) out.push('組別');
+  const n1 = ['mt', 'mj', 'ct', 'cj', 'rt', 'rj'].filter(k => !t1[k]).length;
+  if (n1) out.push(n1 === 6 ? '任務1' : '任務1 ' + n1 + ' 格');
+  const p = [];
+  if (!t2.p || !t2.ty) p.push('星球');
+  const q = [0, 1, 2].filter(i => { const r = (t2.qa || [])[i] || {}; return !r.q || !r.a; }).map(i => i + 1);
+  if (q.length) p.push('追問' + q.join('、'));
+  const f = [0, 1, 2].filter(i => { const r = (t2.ft || [])[i] || {}; return !r.f || !r.w; }).map(i => i + 1);
+  if (f.length) p.push('特徵' + f.join('、'));
+  if (p.length) out.push('任務2 ' + p.join('／'));
+  if ((t3.c || []).filter(Boolean).length < 4 || !t3.own || !t3.role) out.push('任務3');
+  if (!(d.t4 || []).some(r => r.g && r.t && r.ok)) out.push('任務4');
+  return out;
+}
+function isFiller(v) { // 疑似亂填：只有注音、只有數字符號、同一字連打、沒有中文的英數字串
+  const s = String(v || '').replace(/\s+/g, '');
+  if (!s) return false;
+  return /^[\u3105-\u312F\u02CA\u02C7\u02CB\u02D9]+$/.test(s) || /^[\d\W_]+$/.test(s) && !/[\u4E00-\u9FFF]/.test(s) || /(.)\1{5,}/.test(s) || /^[A-Za-z0-9;,.'\/\-]+$/.test(s) && s.length !== 0 && !/^(AI|Canva|Gemini|NASA)$/i.test(s);
+}
+function wsFillers(d) {
+  const t2 = d.t2 || {}, out = [];
+  (t2.qa || []).forEach((r, i) => { if (isFiller(r.q) || isFiller(r.a)) out.push('問' + (i + 1)); });
+  (t2.ft || []).forEach((r, i) => { if (isFiller(r.f) || isFiller(r.w)) out.push('特徵' + (i + 1)); });
+  if (isFiller(d.t3 && d.t3.role)) out.push('負責');
+  (d.t4 || []).forEach((r, i) => { if (isFiller(r.t)) out.push('回饋' + (i + 1)); });
+  return out;
+}
+function checkOf(s) {
+  const w = parseWorksheet(s.worksheet);
+  const r = wsReviews[String(s.account).toLowerCase()] || null;
+  const started = !!w.savedAt;
+  const cats = r ? String(r['分類'] || '').split(/[、,，]/).map(x => x.trim()).filter(Boolean) : [];
+  if (!cats.length) cats.push(started ? '還沒檢查' : '還沒開始寫');
+  const stale = !!r && started && timeKey(w.savedAt) !== timeKey(r['依據存檔時間']);
+  return {
+    s: s, cats: cats, stale: stale,
+    points: r ? String(r['重點'] || '').split('\n').map(x => x.trim()).filter(Boolean) : [],
+    todo: r ? String(r['要補寫'] || '') : '',
+    checkedAt: r ? String(r['檢查日期'] || '') : '',
+    savedAt: w.savedAt,
+    missing: started ? wsMissing(w.d || {}) : [],
+    fillers: started ? wsFillers(w.d || {}) : []
+  };
+}
+function chkTags(c) {
+  return c.cats.map(k => { const m = chkCat(k); return `<span class="ck-tag ${m.cls}">${m.ico} ${escapeHtml(k)}</span>`; }).join('');
+}
+function chkBody(c) {
+  const live = [];
+  if (c.missing.length && (c.stale || !c.todo)) live.push('還缺：' + c.missing.join('、'));
+  if ((c.stale || !c.points.length) && c.fillers.length) live.push('疑似亂填：' + c.fillers.join('、'));
+  return (c.stale ? `<div class="ck-stale">✏️ 檢查後又改過（${escapeHtml(c.savedAt)}），下面的重點請再對照一次</div>` : '')
+    + (c.points.length ? '<ul class="ck-points">' + c.points.map(p => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>' : '')
+    + (c.todo ? `<div class="ck-todo"><b>要補寫</b>${escapeHtml(c.todo)}</div>` : '')
+    + (live.length ? `<div class="ck-live">${live.map(escapeHtml).join('<br>')}</div>` : '');
+}
+function setChkFilter(k) { chkFilter = (chkFilter === k) ? '' : k; renderStudents(); }
+function renderCheck(list) {
+  const all = list.filter(s => CHK_TEST_ACCOUNTS.indexOf(String(s.account).toLowerCase()) < 0).map(checkOf);
+  const known = CHK_CATS.map(c => c.key);
+  all.forEach(c => { if (known.indexOf(c.cats[0]) < 0) known.push(c.cats[0]); });
+  const groups = known.map(k => ({ m: chkCat(k), items: all.filter(c => c.cats[0] === k) })).filter(g => g.items.length);
+  const extra = all.filter(c => c.cats.indexOf(CHK_EXTRA.key) >= 0);
+  if (chkFilter && chkFilter !== CHK_EXTRA.key && !groups.some(g => g.m.key === chkFilter)) chkFilter = '';
+  if (chkFilter === CHK_EXTRA.key && !extra.length) chkFilter = '';
+  const chip = (k, ico, cls, n) => `<button class="ck-chip ${cls}${chkFilter === k ? ' on' : ''}" onclick="setChkFilter('${escapeHtml(k)}')">${ico} ${escapeHtml(k || '全部')} <b>${n}</b></button>`;
+  const chips = chip('', '📋', 'ck-slate', all.length) + groups.map(g => chip(g.m.key, g.m.ico, g.m.cls, g.items.length)).join('') + (extra.length ? chip(CHK_EXTRA.key, CHK_EXTRA.ico, CHK_EXTRA.cls, extra.length) : '');
+  const byClass = (a, b) => String(a.s.className).localeCompare(String(b.s.className)) || b.points.length - a.points.length;
+  const card = c => `
+    <article class="ck-card ${chkCat(c.cats[0]).cls}">
+      <div class="ck-name"><span class="ck-who">${escapeHtml(c.s.name)}</span><span class="tag tag-slate">${escapeHtml(c.s.className || '—')}</span><button class="btn btn-ghost btn-sm" onclick="openDetail('${escapeHtml(c.s.account)}')">看作答</button></div>
+      <div class="ck-main"><div>${chkTags(c)}</div>${chkBody(c)}</div>
+    </article>`;
+  const shown = chkFilter === CHK_EXTRA.key ? [{ m: CHK_EXTRA, items: extra }] : groups.filter(g => !chkFilter || g.m.key === chkFilter);
+  const quiet = g => !g.items.some(c => c.points.length || c.missing.length); // 只有姓名的分類（還沒開始寫）排成一行
+  return `<div class="ck-chips">${chips}</div>` + shown.map(g => `
+    <h3 class="ck-h">${g.m.ico} ${escapeHtml(g.m.key)}（${g.items.length} 人）</h3>`
+    + (quiet(g) ? '' : '<div class="ck-grid">' + g.items.slice().sort(byClass).filter(c => c.points.length || c.missing.length).map(card).join('') + '</div>')
+    + (g.items.some(c => !c.points.length && !c.missing.length) ? '<div class="ck-names">' + g.items.slice().sort(byClass).filter(c => !c.points.length && !c.missing.length).map(c => `<button class="ck-mini" onclick="openDetail('${escapeHtml(c.s.account)}')">${escapeHtml(c.s.className || '')} ${escapeHtml(c.s.name)}</button>`).join('') + '</div>' : '')
+  ).join('');
 }
 
 // 學習單檢視：選一個項目，一次看全班的答案
@@ -1993,9 +2106,11 @@ function renderCards(list) {
 function openDetail(account) {
   const s = allStudents.find(x => x.account === account);
   if (!s) return;
+  const c = checkOf(s);
   $('detailTitle').textContent = '👽 ' + s.name + '（' + s.account + '）';
   $('detailBody').innerHTML = `
     <div class="row"><span class="tag tag-slate">${escapeHtml(s.className || '未填班級')}</span><span class="tag ${isDone(s) ? 'tag-green' : 'tag-amber'}">${escapeHtml(stepLabel(s))}</span><span class="xp-chip">⭐ ${s.xp || 0} XP</span></div>
+    ${c.points.length || c.missing.length ? `<div class="detail-block"><div class="detail-label">🔎 檢查重點</div><div class="mt-1">${chkTags(c)}</div>${chkBody(c)}</div>` : ''}
     ${ANSWER_FIELDS.map(f => `<div class="detail-block"><div class="detail-label">${f.icon} ${escapeHtml(f.label)}</div><div class="detail-val ${f.mono ? 'mono' : ''}">${escapeHtml(fieldText(s, f))}</div></div>`).join('')}
     <div class="small muted mt-2">建立：${escapeHtml(s.createdAt || '')}｜更新：${escapeHtml(s.updatedAt || '')}</div>`;
   openModal('detailModal');
@@ -2005,7 +2120,7 @@ function openDetail(account) {
    啟動
    ===================================================================== */
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal('changelogModal'); closeModal('detailModal'); }
+  if (e.key === 'Escape') { closeModal('detailModal'); }
   if (e.key === 'Enter' && !$('view-login').classList.contains('hidden') && e.target.classList.contains('input')) doLogin();
 });
 
